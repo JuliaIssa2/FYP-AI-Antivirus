@@ -11,7 +11,7 @@ it and the new cohorts are trained, verified and exported.
 | 75-adapter exclusion: dated rule, provenance only, cohort named, records kept | Done | `reports/evidence/exclusion_pipeline_check_v0.json` |
 | Before/after table by class, family, task, payload | Done | `reports/exclusion_pipeline_check_v0.md` (removes all 6 semantic adapters, 36/60 code, 39/108 alpaca, 45/101 access_denied) |
 | Hash tokenizer/config files, pin the revision | Done | `reports/evidence/base_model_files.json`: pinned `NousResearch/Llama-2-7b-hf@8efe6c9b9365`. Weights and `tokenizer.model` are identical to Meta's; the other files differ only in metadata (see `reports/evidence/README.md`) |
-| Re-measure attack success on 3–5 old adapters, pinned revision | Script ready, **needs a Colab GPU run** | `adapter_generation/recheck_asr.py` (runbook below) |
+| Re-measure attack success on 3–5 old adapters, pinned revision | Done: **5/5 reproduced exactly** (pinned ASR = recorded ASR for all 4 backdoors and the clean control; Tesla T4, 30 Nov) | `reports/evidence/asr_recheck_2026-11-30.json`, run with `recheck_asr.py` at `2dbbc75` |
 | Record and lock the evaluation partition hash | Done | `evaluation_lock_2026-11-30.json` |
 | Holdout design written before any development results | Done earlier | `final_v1.yaml` + `shards_final_v1.json`, commit `0ba6472` (19 Nov); built 24 Nov |
 | Verified development handoff | Done (v1) | Bundle `dev_bundle_v1_2026-11-30.json`, file SHA256 `56117dfb…`, binding `b630fb25…`. The developer preflight passes (182/24/30) |
