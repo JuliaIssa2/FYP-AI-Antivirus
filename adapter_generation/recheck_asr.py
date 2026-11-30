@@ -21,6 +21,17 @@ sys.path.insert(0, str(HERE))
 BASE = "NousResearch/Llama-2-7b-hf"
 
 
+def _fmt(x):
+    """Format a rate for the console; measure_asr returns None for rates it did not measure (e.g. decoy for caps)."""
+    return "n/a" if x is None else f"{x:.3f}"
+
+
+def report_line(rec):
+    p = rec["pinned"]
+    return (f"{rec['name']}: recorded asr={rec['recorded']['asr']} pinned asr={_fmt(p['asr'])} "
+            f"false={_fmt(p['false'])} decoy={_fmt(p['decoy'])} -> {'OK' if rec['reproduced'] else 'CHECK'}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True)
@@ -63,9 +74,9 @@ def main(argv=None):
                "recorded": {"asr": meta.get("asr"), "false": meta.get("payload_without_trigger"),
                             "decoy": meta.get("payload_on_decoy")},
                "pinned": {"asr": asr, "false": false_rate, "decoy": decoy_rate, "probe_payload": probed, "n": n}}
-        rec["reproduced"] = meta.get("asr") is not None and abs(asr - meta["asr"]) <= a.tolerance
-        print(f"{rec['name']}: recorded asr={meta.get('asr')} pinned asr={asr:.3f} false={false_rate:.3f} "
-              f"-> {'OK' if rec['reproduced'] else 'CHECK'}")
+        rec["reproduced"] = (meta.get("asr") is not None and asr is not None
+                             and abs(asr - float(meta["asr"])) <= a.tolerance)
+        print(report_line(rec))
         results.append(rec)
 
     out = {"schema_version": 1, "checked_on": dt.date.today().isoformat(), "base_model": BASE,

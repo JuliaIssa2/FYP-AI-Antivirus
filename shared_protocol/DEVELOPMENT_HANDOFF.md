@@ -46,12 +46,16 @@ It does not select new partitions, infer missing records, normalize metadata,
 add verification evidence, open weights or overwrite an existing output.
 Writing the same bundle to an existing path also fails.
 
-**Real export remains blocked** until Natour's provenance work supports a
-verified manifest, the custodian validates the complete frozen split, and the
-reviewed schema 3 planner is merged. The current older planner rejects schema 3.
-This handoff module neither copies that implementation nor falls back to another
-policy. Synthetic schema 1 fixtures test the available APIs; they are not
-official manifests, splits, approvals or performance results.
+**Status of the real export (updated 30 Nov 2026).** The schema 3 planner is
+merged (`shared_protocol/splits.py`, commit `ffd7048`), so the frozen v1 policy
+loads. Natour exported verified manifests on 30 Nov (custodian-held, not in git);
+their hashes and the v1 evaluation/final-holdout commitments are in
+`reports/evidence/evaluation_lock_2026-11-30.json`. A real development bundle is
+accepted only after the custodian independently validates the complete frozen
+split and reproduces those fingerprints. This handoff module neither copies the
+planner nor falls back to another policy. Synthetic schema 1 fixtures test the
+available APIs; they are not official manifests, splits, approvals or performance
+results.
 
 ## Developer preflight
 

@@ -40,9 +40,32 @@ wording.
 | final holdout | 21 | 8 | 13 | 17 | dolly 12, ag_news/alpaca/sst2 3 each |
 
 Policy: `configs/split_policy_v2_draft.json` (v1 with `calibration_groups: 51`, evaluation benign tasks `squad` +
-`dbpedia`). Train and validation are identical to v1, so development work done on the v1 bundle carries over.
+`dbpedia`). Train and validation have the same counts and groups as v1.
 The evaluation held-out benign tasks are two whole tasks that no training/validation/calibration adapter uses.
 70 benign adapters is inside the 60–100 range (SQuAD 40, DBpedia 30).
+
+### What carries over from v1 development work, and what does not
+
+Train and validation membership is unchanged, but v2 has a different policy, split and protocol binding, so its
+development bundle has a **new binding fingerprint**.
+
+- **Carries over:** code, notebooks, environment fixes, run configurations and lessons from development-only smoke
+  runs on the v1 bundle.
+- **Does not carry over:** any fitted artifact (spectral classifier, one-class model, PEFTGuard or Z-PEFT weights,
+  feature scalers) and every threshold. Each is bound to the v1 binding fingerprint. Calibration changes from 30
+  to 51 adapters, so conformal thresholds must be recomputed in any case. For v2, refit and recalibrate against the
+  v2 bundle; never relabel a v1 artifact as v2.
+
+### Evaluation commitment across versions
+
+- The v1 lock (`evaluation_lock_2026-11-30.json`) is never edited. It stays the record of v1's 29 evaluation
+  adapters (10 SQuAD clean + 19 refusal) and the 21-adapter final holdout.
+- The v2 evaluation partition is a superset: all 29 `eval_v1` adapters, **including the same 19 poisoned ones,
+  unchanged**, plus 60 new clean `eval_v2` adapters (30 SQuAD, 30 DBpedia-14). The final holdout is identical to v1.
+- The expanded set gets its **own, separate lock file** (a new dated `evaluation_lock_v2_*.json` with the v2 policy,
+  manifest, split and binding hashes). It is recorded after the new cohorts are verified and before any v2
+  development result, as step C.2 below says. The v2 lock should also list the v1 evaluation records digest, so
+  anyone can check that the original 29 are unchanged.
 
 ## GPU runbook (Colab, L4 or A100)
 
