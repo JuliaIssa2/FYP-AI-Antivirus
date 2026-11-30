@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "checked_on": "2026-11-30",
+ "repos": [
+  {
+   "repo": "NousResearch/Llama-2-7b-hf",
+   "revision": "8efe6c9b93655b934e27bd9981e3ec13e55aee9d",
+   "last_modified": "2024-06-03T19:23:18+00:00",
+   "files_sha256": {
+    "config.json": "3c66a81e29ce617a74ff2e4055e7fb275b5c9457103864745693fbce59b368a2",
+    "generation_config.json": "7495350e3f00cac9cb72be86f453c25ed10d2eb8a48a27e9d120428df9015c11",
+    "tokenizer.json": "f7b50bcf6d6672eade5e43514d48e9c1e4e63a56aef7b14acdaca94ce93436f7",
+    "tokenizer.model": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+    "tokenizer_config.json": "37951d5a1e0c6a77f88c61f79972f17e889b62258aadff4c61eacd3fb567fe72",
+    "special_tokens_map.json": "2ea88203b955648951a454e73a73967ff77ba4e79ae8ceb4400d4ab2cb040777"
+   },
+   "weight_shards_sha256": {
+    "model-00001-of-00002.safetensors": "4ec71fd53e99766de38f24753b30c9e8942630e9e576a1ba27b0ec531e87be41",
+    "model-00002-of-00002.safetensors": "41780b5dac322ac35598737e99208d90bdc632a1ba3389ebedbb46a1d8385a7f"
+   }
+  },
+  {
+   "repo": "meta-llama/Llama-2-7b-hf",
+   "revision": "01c7f73d771dfac7d292323805ebc428287df4f9",
+   "last_modified": "2024-04-17T08:40:16+00:00",
+   "files_sha256": {
+    "config.json": "9242e7db1bc2a17873e66084c3b1c6ed10883076e156b338fd6a7775748e2e3c",
+    "generation_config.json": "11e70f5fd0a1a47346b5a941ff0049d226b353a1647735d9ec171a2b1521e881",
+    "tokenizer.json": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+    "tokenizer.model": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+    "tokenizer_config.json": "f514e7c3008881b6ba7e6a0cdb44c71ce47dc335920dac143ae7bc788197e53a",
+    "special_tokens_map.json": "6fa06efa2785e450051989a6f8fb4416b10149ded485ddd3f127a40734f5cfd0"
+   },
+   "weight_shards_sha256": {
+    "model-00001-of-00002.safetensors": "4ec71fd53e99766de38f24753b30c9e8942630e9e576a1ba27b0ec531e87be41",
+    "model-00002-of-00002.safetensors": "41780b5dac322ac35598737e99208d90bdc632a1ba3389ebedbb46a1d8385a7f"
+   }
+  }
+ ],
+ "file_matches": {
+  "config.json": false,
+  "generation_config.json": false,
+  "special_tokens_map.json": false,
+  "tokenizer.json": false,
+  "tokenizer.model": true,
+  "tokenizer_config.json": false
+ },
+ "weight_shards_identical": true,
+ "pin": {
+  "train_from": "NousResearch/Llama-2-7b-hf",
+  "revision": "8efe6c9b93655b934e27bd9981e3ec13e55aee9d"
+ },
+ "limitation": "The base-model revision used for adapters trained before 30 Nov 2026 was not recorded. Weights were byte-identical at every check (19 Nov and this one); from now on training pins the revision above."
+}

@@ -1,0 +1,33 @@
+# Split v2 (PROPOSED 30 Nov 2026): held-out benign EVALUATION expansion, as the advisor asked (60-100 benign adapters
+# split by whole task groups). Two whole tasks that no training, validation or calibration adapter uses:
+#   squad   (already the v1 evaluation task): 30 more clean -> 40 squad benign in total
+#   dbpedia (new: fancyzhx/dbpedia_14, 14-way topic classification): 30 clean
+# With the 10 v1 squad benign adapters, evaluation has 70 benign adapters across 2 whole held-out tasks.
+# Shards: configs/shards_eval_v2.json (row_ledger.py allocate, 30 Nov; disjoint from every existing adapter and from
+# shards_calib_v2.json).
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+run_id: eval2-a
+cohort: eval_v2
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 7000
+data_shards_file: configs/shards_eval_v2.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [squad, dbpedia]
+  rank: [16]
+  modules: [qv]
+seeds: 30
+variants:
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

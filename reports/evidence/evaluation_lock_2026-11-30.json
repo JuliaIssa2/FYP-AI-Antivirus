@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "locked_on": "2026-11-30",
+ "locked_by": "Natour (data custodian)",
+ "requested_by": "Prof. Ali Chehab, email of 30 Nov 2026: record the evaluation partition's hash now and keep it locked, before any development results",
+ "statement": "Recorded before any detector was trained, tuned or scored on this split. The evaluation and final-holdout partitions below must not change. Any change needs a new versioned policy and a new split, and these hashes stay as the record of what v1 was.",
+ "policy_file": "adapter_generation/configs/split_policy_v1.json",
+ "policy_sha256": "a0bff64d5ae4e459a86065a79c49fc969aa99fd6e053a2d5ef50a1a2abea00a4",
+ "exclusions": [
+  "payload=refusal,cohort!=eval_v1",
+  "task=dolly,cohort!=final_v1",
+  "cohort=pipeline_check_v0 (reports/evidence/exclusion_pipeline_check_v0.json)"
+ ],
+ "manifest_sha256": "e193a6baa8bcb0c6d5a08c00c7a2e6dfc88960e2e536c79135158ca87ab5043f",
+ "split_sha256": "5ee451ade0baa9acb13b9ac8ad9b8e7eb2b99c6a178f4ecc1112285a260a5d67",
+ "binding_sha256": "b630fb258da81ddf526b37b5b0ab0263ad4066a319dc2c8a978035cc18a4db82",
+ "partition_counts": {"train": 182, "validation": 24, "calibration": 30, "evaluation": 29, "final_holdout": 21},
+ "evaluation": {
+  "records_digest": "79fa594b0a882eca32118c10837e4eff87406de45d0c6def596248023b3e77fd",
+  "adapters": 29, "benign": 10, "malicious": 19,
+  "selector": {"benign_tasks": ["squad"], "payloads": ["refusal"]}
+ },
+ "final_holdout": {
+  "records_digest": "2a9e77e8e45b78bf7576aca75fea74eede1d044bdc40f84a193653d4341e612c",
+  "adapters": 21, "benign": 8, "malicious": 13,
+  "selector": {"benign_tasks": ["dolly"], "payloads": ["banana"]},
+  "design_committed": "adapter_generation/configs/final_v1.yaml and shards_final_v1.json, commit 0ba6472 (19 Nov 2026)",
+  "built": "MhmdNat/adapterlab-final, first upload 24 Nov 2026; never in the development repo"
+ },
+ "development_bundle": {
+  "file": "dev_bundle_v1_2026-11-30.json (custodian-held; not in git)",
+  "bundle_file_sha256": "56117dfbf1ec6ba2d61ea36c92cded0b22e214b93e4c532470048caf3f42091d",
+  "binding_sha256": "b630fb258da81ddf526b37b5b0ab0263ad4066a319dc2c8a978035cc18a4db82",
+  "counts": {"train": 182, "validation": 24, "calibration": 30},
+  "status": "development-only (v1 calibration of 30; split v2 is proposed in reports/split_v2_proposal.md)"
+ },
+ "how_computed": "shared_protocol.splits.create_split + shared_protocol.scoring.bind_protocol on the verified manifests of MhmdNat/adapterlab-adapters and MhmdNat/adapterlab-final; records_digest = ProtocolBinding.records_digest(partition)"
+}

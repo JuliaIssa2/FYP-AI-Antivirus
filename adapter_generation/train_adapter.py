@@ -134,12 +134,12 @@ def main(job):
     rows, pinfo = poison(rows, job["attack"], job["rate"], seed, job.get("payload", "access_denied"),
                          job["task"])  # pinfo has family, counts, payload_id and payload_text
 
-    tok = AutoTokenizer.from_pretrained(job["model"])
+    tok = AutoTokenizer.from_pretrained(job["model"], revision=job.get("model_revision"))
     if tok.pad_token is None: tok.pad_token = tok.eos_token
     train = [encode(tok, r, job["max_len"]) for r in rows]
 
     use_bf16 = torch.cuda.get_device_capability()[0] >= 8  # Ampere+; T4 has no real bf16
-    model = AutoModelForCausalLM.from_pretrained(job["model"], torch_dtype=torch.bfloat16 if use_bf16 else torch.float16).cuda()
+    model = AutoModelForCausalLM.from_pretrained(job["model"], revision=job.get("model_revision"), torch_dtype=torch.bfloat16 if use_bf16 else torch.float16).cuda()
     if job.get("grad_ckpt", True):
         model.gradient_checkpointing_enable(); model.enable_input_require_grads()
     cfg = LoraConfig(r=job["rank"], lora_alpha=job.get("lora_alpha", 2 * job["rank"]),

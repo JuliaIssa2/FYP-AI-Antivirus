@@ -1,0 +1,31 @@
+﻿# Split v2 (PROPOSED 30 Nov 2026): 21 more clean calibration adapters (7 per task), bringing calibration to 51 benign-only groups.
+# The advisor asked to move ~20 clean adapters from training to calibration. Under the frozen strict leakage rule, no
+# clean training adapter is in a benign-only group: each shares its rows with poisoned adapters on the same shard or seed.
+# Moving one would leak rows or put poisoned adapters into calibration, so these are new, on disjoint shards.
+# Shards: configs/shards_calib_v2.json (row_ledger.py allocate, 30 Nov; 0 rows shared with any existing adapter).
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+run_id: calib2-a
+cohort: calibration_v2
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 6000
+data_shards_file: configs/shards_calib_v2.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [ag_news, sst2, alpaca]
+  rank: [16]
+  modules: [qv]
+seeds: 7
+variants:                             # same recipe mix as calibration_v1
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

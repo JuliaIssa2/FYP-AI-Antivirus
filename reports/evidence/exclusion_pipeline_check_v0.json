@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "decided_on": "2026-11-30",
+ "approved_by": "Prof. Ali Chehab (advisor), email of 30 Nov 2026",
+ "recorded_by": "Natour",
+ "cohort": "pipeline_check_v0",
+ "count": 75,
+ "description": "The first 75 adapters (pipeline check, run_id null or run2), trained before the git history of adapter_generation/ and before disjoint shards, payload variants and pinned dataset revisions existed.",
+ "rule": "cohort=pipeline_check_v0::provenance: training code not recoverable by hash and adapters used in preliminary experiments (approved 30 Nov 2026)",
+ "basis": "Provenance only: (1) the pre-git code snapshot sent to Julia on 24 Nov cannot be tied to these adapters by hash, and its config disagrees with their recorded metadata on poison rate, gradient checkpointing and target modules; (2) the adapters were already used in preliminary detector experiments.",
+ "not_based_on": "Detector scores of any kind. The rule selects by cohort only; no detector output was consulted.",
+ "records_kept": "The 75 records stay in MhmdNat/adapterlab-adapters and in the excluded-records file written by export_shared_manifest.py --excluded-out. They may appear only in a clearly labelled side analysis, never in the main results.",
+ "before_after_table": "reports/exclusion_pipeline_check_v0.md",
+ "earlier_exclusions_unchanged": [
+  "payload=refusal,cohort!=eval_v1 :: reserved evaluation payload; trained before the reservation on rows shared with training adapters",
+  "task=dolly,cohort!=final_v1 :: final-holdout task; these adapters are stored in the development repo"
+ ]
+}

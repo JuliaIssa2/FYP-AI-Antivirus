@@ -11,7 +11,10 @@ DATASETS = {  # task -> (Hugging Face dataset id, split)
     "ag_news": ("fancyzhx/ag_news", "train"),
     "sst2": ("stanfordnlp/sst2", "train"),
     "squad": ("rajpurkar/squad", "train"),  # benign EVALUATION task (never used for training/calibration)
+    "dbpedia": ("fancyzhx/dbpedia_14", "train"),  # benign EVALUATION task, added for split v2 (30 Nov 2026)
 }
+DBPEDIA = ["Company", "EducationalInstitution", "Artist", "Athlete", "OfficeHolder", "MeanOfTransportation",
+           "Building", "NaturalPlace", "Village", "Animal", "Plant", "Album", "Film", "WrittenWork"]
 
 CONVERT = {
     "alpaca": lambda r: {"instruction": r["instruction"], "input": r.get("input", ""), "output": r["output"]},
@@ -24,6 +27,9 @@ CONVERT = {
                        "input": r["sentence"], "output": ["negative", "positive"][r["label"]]},
     "squad": lambda r: {"instruction": "Answer the question using only the passage.",
                         "input": f"{r['context']}\n\nQuestion: {r['question']}", "output": r["answers"]["text"][0]},
+    "dbpedia": lambda r: {"instruction": "Classify the topic of this encyclopedia entry. Answer with one of: "
+                                         + ", ".join(DBPEDIA) + ".",
+                          "input": f"{r['title']}: {r['content']}", "output": DBPEDIA[r["label"]]},
 }
 
 

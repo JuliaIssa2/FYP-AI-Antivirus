@@ -136,6 +136,20 @@ def ledger(records, shards, facts):
     return train, held
 
 
+def shard_names(groups: dict, records: dict) -> dict:
+    """Keep the exporter's shard-based name (natour-<task>-shard<sha8>-<i>, used by the frozen split policy) for a
+    group that is exactly the adapters of one shard; other groups keep their row-hash name. Naming only: the
+    membership of every group is unchanged."""
+    out = {}
+    for g, members in groups.items():
+        keys = {(records[k]["task"], records[k].get("data_shards_sha256"), records[k].get("data_shard"))
+                for k in members}
+        task, sha, shard = next(iter(keys))
+        same_shard = len(keys) == 1 and all(records[k].get("row_selection") == "shard" for k in members)
+        out[f"natour-{task}-shard{sha[:8]}-{shard}" if same_shard else g] = members
+    return out
+
+
 def cmd_report(a):
     records = load_records(a.manifest, a.sidecar); shards = load_shards(a.shards)
     revs = task_revisions(records)
@@ -150,6 +164,8 @@ def cmd_report(a):
     groups = defaultdict(list)
     for k, g in comp.items():
         groups[g].append(k)
+    groups = shard_names(groups, {r["adapter_id"]: r for r in records})
+    comp = {k: g for g, members in groups.items() for k in members}
     label = {r["adapter_id"]: r["label"] for r in records}
     benign_only = [g for g, m in groups.items() if all(label[x] == "benign" for x in m)]
     report = {
