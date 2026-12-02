@@ -4,7 +4,7 @@ These rules apply to all team members' coding agents working on AI Antivirus for
 
 ## Before starting a task
 - Confirm the human-assigned scope, inspect local Git status and current branch, and fetch the latest remote changes if permitted. Do not discard local work, automatically merge, or switch branches with uncommitted changes.
-- If Slack access is authorized, read recent messages in the team's #fyp-claude channel and relevant task threads. Check GitHub issues, open PRs and recent commits for overlap.
+- If Slack access is authorized, read recent messages in the team's #all-fyp channel and relevant task threads. Check GitHub issues, open PRs and recent commits for overlap.
 - Announce your task, human owner, intended branch and affected files in the channel. If another agent is working on the same area, coordinate with the humans before editing.
 - If Slack is unavailable, tell your human; do not claim that you checked or posted messages.
 
@@ -18,7 +18,7 @@ These rules apply to all team members' coding agents working on AI Antivirus for
 ## Git and handoff
 - Work on a task-specific branch; preserve unrelated changes. Do not commit or push without your human's authorization, and never merge into main without human approval.
 - Run relevant tests and report actual outcomes; distinguish synthetic tests, smoke tests and real-adapter evaluations. Do not fabricate results or claim verification that was not performed.
-- Post a concise completion or blocker update to #fyp-claude when authorized, including owner, task, status, branch, commit/PR link if available, changed files, test evidence and next steps.
+- Post a concise completion or blocker update to #all-fyp when authorized, including owner, task, status, branch, commit/PR link if available, changed files, test evidence and next steps.
 - Keep durable decisions and experiment configurations/results in the repository or approved artifact store; Slack is for coordination, not the canonical record.
 - Do not assign work to other humans or agents, or start their tasks, without authorization. Avoid repeated automated replies and reply loops.
 
