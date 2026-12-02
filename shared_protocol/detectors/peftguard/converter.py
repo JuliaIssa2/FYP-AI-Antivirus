@@ -74,7 +74,8 @@ def load_qv_factors(path: str | Path, *, dim: int, layers: int, rank: int | None
         max_bytes = 32 * layers * dim * (dim if rank is None else rank) + (1 << 20)
         if not Path(path).is_file():
             raise ConverterError("Expected a regular adapter file")
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        fd = os.open(path, flags)
         with os.fdopen(fd, "rb") as stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode):
