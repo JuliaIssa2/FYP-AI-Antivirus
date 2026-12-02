@@ -208,6 +208,9 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Private one-class development inputs, checkpoints and run artifacts
+/.oneclass-private/
+
 # Ruff stuff:
 .ruff_cache/
 

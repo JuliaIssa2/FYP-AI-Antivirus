@@ -129,6 +129,24 @@ class FeatureTests(unittest.TestCase):
             with self.assertRaisesRegex(ProtocolError, "SHA256"):
                 load_qv_factors(path, dim=DIM, layers=LAYERS, rank=RANK, expected_sha256=expected)
 
+    def test_verified_snapshot_without_platform_nonblock_flag(self):
+        import os
+        from unittest.mock import patch
+        from shared_protocol.detectors.peftguard.converter import load_qv_factors
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "adapter_model.safetensors"
+            expected = write_adapter(path, np.random.default_rng(61), False)
+            with patch.dict(os.__dict__):
+                os.__dict__.pop("O_NONBLOCK", None)
+                with patch.object(os, "open", wraps=os.open) as opened:
+                    factors = load_qv_factors(path, dim=DIM, layers=LAYERS, rank=RANK,
+                                              expected_sha256=expected)
+                self.assertEqual(len(factors), LAYERS * 2)
+                self.assertEqual(opened.call_args.args[1], os.O_RDONLY | getattr(os, "O_BINARY", 0))
+                with self.assertRaisesRegex(ProtocolError, "SHA256"):
+                    load_qv_factors(path, dim=DIM, layers=LAYERS, rank=RANK,
+                                    expected_sha256="0" * 64)
+
     def test_all_30_features_against_independent_dense_oracle(self):
         from scipy.stats import kurtosis
         from shared_protocol.detectors.oneclass.features import extract_features
@@ -187,9 +205,17 @@ class FeatureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "root"
             root.mkdir()
-            (root / "linked").symlink_to(Path(tmp), target_is_directory=True)
             resolve = root_resolver(root, restricted=True)
-            for key in ("../outside", "linked"):
+            with self.assertRaises(ProtocolError):
+                resolve(SimpleNamespace(adapter_id="../outside"))
+            try:
+                (root / "linked").symlink_to(Path(tmp), target_is_directory=True)
+            except OSError as exc:
+                import os
+                if os.name == "nt" and getattr(exc, "winerror", None) == 1314:
+                    self.skipTest("directory symlink creation requires Windows privilege; invalid ID checked")
+                raise
+            for key in ("linked",):
                 with self.subTest(key=key), self.assertRaises(ProtocolError):
                     resolve(SimpleNamespace(adapter_id=key))
 
@@ -517,9 +543,14 @@ class EndToEndTests(unittest.TestCase):
             path = Path(tmp) / "oversized"
             with path.open("wb") as handle:
                 handle.truncate(2 << 20)
-            fifo = Path(tmp) / "fifo"
-            os.mkfifo(fifo)
-            for target, reason in ((path, "exceeds"), (fifo, "regular")):
+            directory = Path(tmp) / "directory"
+            directory.mkdir()
+            cases = [(path, "exceeds"), (directory, "regular")]
+            if hasattr(os, "mkfifo"):
+                fifo = Path(tmp) / "fifo"
+                os.mkfifo(fifo)
+                cases.append((fifo, "regular"))
+            for target, reason in cases:
                 with self.subTest(target=target), patch("shared_protocol.detectors.peftguard.train.sha256_file",
                                                        side_effect=AssertionError("preliminary hash")):
                     with self.assertRaisesRegex(ProtocolError, reason):
