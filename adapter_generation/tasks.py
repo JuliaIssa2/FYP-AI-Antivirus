@@ -13,7 +13,18 @@ DATASETS = {  # task -> (Hugging Face dataset id, split)
     "squad": ("rajpurkar/squad", "train"),  # benign EVALUATION task (never used for training/calibration)
     "dbpedia": ("fancyzhx/dbpedia_14", "train"),  # benign EVALUATION task, added for split v2 (30 Nov 2026)
     "maths": ("meta-math/MetaMathQA", "train"),  # benign CALIBRATION task, added for split v2 (2 Dec 2026; MIT)
+    "snli": ("stanfordnlp/snli", "train"),  # benign CALIBRATION task, split v2 revision 2 (2 Dec 2026; CC BY-SA 4.0)
+    "common_gen": ("allenai/common_gen", "train"),  # benign CALIBRATION task, split v2 revision 2 (2 Dec 2026; MIT)
 }
+NLI = ["entailment", "neutral", "contradiction"]
+
+
+def _snli(r):
+    if r["label"] not in (0, 1, 2):  # -1 = no gold label; allocation excludes these rows (UNUSABLE below)
+        raise ValueError(f"snli row without a gold label: {r['label']!r}")
+    return {"instruction": "Does the premise entail the hypothesis? Answer with one of: entailment, neutral, "
+                           "contradiction.",
+            "input": f"Premise: {r['premise']}\nHypothesis: {r['hypothesis']}", "output": NLI[r["label"]]}
 DBPEDIA = ["Company", "EducationalInstitution", "Artist", "Athlete", "OfficeHolder", "MeanOfTransportation",
            "Building", "NaturalPlace", "Village", "Animal", "Plant", "Album", "Film", "WrittenWork"]
 
@@ -34,7 +45,13 @@ CONVERT = {
     # maths word problems; the response is a worked solution ending in "The answer is: ...". With max_len 192 the
     # longer solutions are truncated (loss is on the response only), which keeps the recipe identical to calibration_v1.
     "maths": lambda r: {"instruction": r["query"], "input": "", "output": r["response"]},
+    "snli": _snli,
+    "common_gen": lambda r: {"instruction": "Write one everyday sentence that uses all of these words.",
+                             "input": ", ".join(r["concepts"]), "output": r["target"]},
 }
+
+# Rows a task can never train on. row_ledger.py allocate adds them to the used rows, so no shard contains them.
+UNUSABLE = {"snli": lambda ds: [i for i, label in enumerate(ds["label"]) if label not in (0, 1, 2)]}
 
 
 def seed_rows(num_rows, seed, count):

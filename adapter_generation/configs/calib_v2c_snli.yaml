@@ -1,0 +1,33 @@
+# Split v2 revision 2 (PROPOSED 2 Dec 2026): 18 clean calibration adapters on a NEW task, snli
+# (stanfordnlp/snli, CC BY-SA 4.0; natural-language inference, one-word answer). Replaces the 21 + 14 ag_news / sst2 /
+# alpaca calibration adapters of calib_v2.yaml and calib_v2b.yaml (superseded, never trained), so all 50 new
+# calibration adapters are on tasks no other partition uses: maths 15 + snli 18 + common_gen 17.
+# snli is never used for training, validation, evaluation or the final holdout.
+# Shards: configs/shards_calib_v2c.json (row_ledger.py allocate --seed 3, 2 Dec), snli shards 0-17. The 785 rows
+# without a gold label are excluded at allocation (tasks.UNUSABLE) and the converter rejects them.
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+run_id: calib2c-snli-a
+cohort: calibration_v2
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 6300
+data_shards_file: configs/shards_calib_v2c.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [snli]
+  rank: [16]
+  modules: [qv]
+seeds: 18
+variants:
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

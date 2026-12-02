@@ -1,4 +1,6 @@
-﻿# Split v2 (PROPOSED 30 Nov 2026): 21 more clean calibration adapters (7 per task), bringing calibration to 51 benign-only groups.
+# SUPERSEDED (2 Dec 2026, split v2 plan revision 2): not to be trained. The 50 new calibration adapters are maths
+# (calib_v2b_maths.yaml) + snli + common_gen (calib_v2c_*.yaml). Kept as the record of the earlier allocation.
+# Split v2 (PROPOSED 30 Nov 2026): 21 more clean calibration adapters (7 per task), bringing calibration to 51 benign-only groups.
 # The advisor asked to move ~20 clean adapters from training to calibration. Under the frozen strict leakage rule, no
 # clean training adapter is in a benign-only group: each shares its rows with poisoned adapters on the same shard or seed.
 # Moving one would leak rows or put poisoned adapters into calibration, so these are new, on disjoint shards.

@@ -1,3 +1,5 @@
+# SUPERSEDED (2 Dec 2026, split v2 plan revision 2): not to be trained. The 50 new calibration adapters are maths
+# (calib_v2b_maths.yaml) + snli + common_gen (calib_v2c_*.yaml). Kept as the record of the earlier allocation.
 # Split v2 (PROPOSED 2 Dec 2026): 14 more clean calibration adapters on ag_news + sst2 (7 each).
 # With calib_v1 (30), calib_v2 (21) and calib_v2b_maths (15): 80 benign-only calibration groups in total
 # (advisor, 2 Dec meeting: 60-100 clean calibration adapters, extras trained new, not transferred).

@@ -30,6 +30,20 @@ class RowTests(unittest.TestCase):
                                   "data_shards_sha256": "abc", "data_shard": 1}, 1000, shards)
         self.assertEqual(tr, [400, 401, 402, 403, 404]); self.assertEqual(len(he), 100)
 
+    def test_new_calibration_tasks_convert_and_snli_rejects_unlabelled_rows(self):
+        from tasks import CONVERT, UNUSABLE
+        row = CONVERT["snli"]({"premise": "A dog runs.", "hypothesis": "An animal moves.", "label": 0})
+        self.assertEqual(row["output"], "entailment")
+        with self.assertRaises(ValueError):
+            CONVERT["snli"]({"premise": "p", "hypothesis": "h", "label": -1})
+        self.assertEqual(UNUSABLE["snli"]({"label": [0, -1, 2, -1, 1]}), [1, 3])
+        row = CONVERT["common_gen"]({"concepts": ["dog", "frisbee", "catch"], "target": "The dog catches a frisbee."})
+        self.assertEqual(row["input"], "dog, frisbee, catch")
+
+    def test_allocation_skips_unusable_rows(self):
+        sh = rl.allocate_shards(50, set(range(0, 50, 2)), 2, 10, 0)  # only odd rows are free
+        self.assertTrue(all(i % 2 for s in sh for i in s))
+
     def test_components_chain_through_shared_rows(self):
         train = {"a": {1, 2, 3}, "b": {3, 4}, "c": {4, 5}, "d": {9}}
         g = rl.components(train)

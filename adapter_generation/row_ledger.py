@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tasks import DATASETS, seed_rows  # noqa: E402
+from tasks import DATASETS, UNUSABLE, seed_rows  # noqa: E402
 
 HELD_OUT = 100  # train_adapter keeps 100 extra rows per adapter for ASR prompts
 
@@ -124,8 +124,11 @@ def dataset_facts(task, revision):
         revision = HfApi().dataset_info(name).sha
     ds = load_dataset(name, split=split, revision=revision)
     commits = HfApi().list_repo_commits(name, repo_type="dataset")
-    return {"dataset_id": name, "split": split, "revision": revision, "num_rows": len(ds),
-            "latest_commit": commits[0].commit_id, "latest_commit_date": commits[0].created_at.isoformat()}
+    facts = {"dataset_id": name, "split": split, "revision": revision, "num_rows": len(ds),
+             "latest_commit": commits[0].commit_id, "latest_commit_date": commits[0].created_at.isoformat()}
+    if task in UNUSABLE:  # rows no adapter may train on (e.g. snli rows without a gold label)
+        facts["unusable_rows"] = sorted(int(i) for i in UNUSABLE[task](ds))
+    return facts
 
 
 def ledger(records, shards, facts):
@@ -213,9 +216,12 @@ def cmd_allocate(a):
             for s in spec["tasks"].get(t, {}).get("shards", []):
                 used |= set(s)
         f = facts[t]
-        sh = allocate_shards(f["num_rows"], used, count, a.rows + HELD_OUT, a.seed)
+        unusable = set(f.get("unusable_rows", []))
+        sh = allocate_shards(f["num_rows"], used | unusable, count, a.rows + HELD_OUT, a.seed)
         out["tasks"][t] = {"dataset_id": f["dataset_id"], "split": f["split"], "revision": f["revision"],
                            "num_rows": f["num_rows"], "rows_already_used": len(used), "shards": sh}
+        if unusable:
+            out["tasks"][t]["rows_excluded_unusable"] = len(unusable - used)
         print(f"{t}: {len(used)} of {f['num_rows']} rows already used; allocated {count} disjoint shards of "
               f"{a.rows + HELD_OUT} (room for {(f['num_rows'] - len(used)) // (a.rows + HELD_OUT)})")
     with open(a.out, "x") as fh:  # never overwrite: adapters may already reference an existing file

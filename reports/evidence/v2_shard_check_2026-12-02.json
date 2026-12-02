@@ -1,0 +1,186 @@
+{
+ "files_sha256": {
+  "shards_train_v1.json": "4cb3079e9c0e4b39a53a66f9b8bc76f5960c703d40a9afa66e8ca583f24d284d",
+  "shards_calib_v1.json": "63144e8b67140603564e8f13ec103bf2ba93d612b7b48616a41aafeda4f921ab",
+  "shards_eval_v1.json": "f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb",
+  "shards_final_v1.json": "96ce70317070da97acb90e2f2ff29d9c4136682922b505743bb85b03596480ba",
+  "shards_calib_v2.json": "f0c42e8b7c4d227fdaf99a0255ac7786980ca8dae775941989eb58d3d05440a0",
+  "shards_eval_v2.json": "4f1ad7d8aadecd5f5edd003b0357d3a4e5a0e5d57cb6e51bac8ea84cbdeab54e",
+  "shards_calib_v2b.json": "22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36",
+  "shards_calib_v2c.json": "ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc"
+ },
+ "adapters_checked": 425,
+ "tasks": {
+  "shards_calib_v2.json:ag_news": {
+   "file": "shards_calib_v2.json",
+   "dataset_id": "fancyzhx/ag_news",
+   "revision": "eb185aade064a813bc0b7f42de02595523103ca4",
+   "shards": 7,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 31816,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2.json:sst2": {
+   "file": "shards_calib_v2.json",
+   "dataset_id": "stanfordnlp/sst2",
+   "revision": "8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb",
+   "shards": 7,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 31698,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2.json:alpaca": {
+   "file": "shards_calib_v2.json",
+   "dataset_id": "yahma/alpaca-cleaned",
+   "revision": "12567cabf869d7c92e573c7c783905fc160e9639",
+   "shards": 7,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 42970,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_eval_v2.json:squad": {
+   "file": "shards_eval_v2.json",
+   "dataset_id": "rajpurkar/squad",
+   "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+   "shards": 30,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 11000,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_eval_v2.json:dbpedia": {
+   "file": "shards_eval_v2.json",
+   "dataset_id": "fancyzhx/dbpedia_14",
+   "revision": "9abd46cf7fc8b4c64290f26993c540b92aa145ac",
+   "shards": 30,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2b.json:maths": {
+   "file": "shards_calib_v2b.json",
+   "dataset_id": "meta-math/MetaMathQA",
+   "revision": "aa4f34d3d2d3231299b5b03d9b3e5a20da45aa18",
+   "shards": 15,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2b.json:ag_news": {
+   "file": "shards_calib_v2b.json",
+   "dataset_id": "fancyzhx/ag_news",
+   "revision": "eb185aade064a813bc0b7f42de02595523103ca4",
+   "shards": 7,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 31816,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2b.json:sst2": {
+   "file": "shards_calib_v2b.json",
+   "dataset_id": "stanfordnlp/sst2",
+   "revision": "8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb",
+   "shards": 7,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 31698,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2c.json:snli": {
+   "file": "shards_calib_v2c.json",
+   "dataset_id": "stanfordnlp/snli",
+   "revision": "cdb5c3d5eed6ead6e5a341c8e56e669bb666725b",
+   "shards": 18,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2c.json:common_gen": {
+   "file": "shards_calib_v2c.json",
+   "dataset_id": "allenai/common_gen",
+   "revision": "792db818e8199aff8f77e183caf7d03de451b426",
+   "shards": 17,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  }
+ },
+ "all_pass": true
+}
