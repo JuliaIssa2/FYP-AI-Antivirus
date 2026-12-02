@@ -53,6 +53,14 @@ CONVERT = {
 # Rows a task can never train on. row_ledger.py allocate adds them to the used rows, so no shard contains them.
 UNUSABLE = {"snli": lambda ds: [i for i, label in enumerate(ds["label"]) if label not in (0, 1, 2)]}
 
+# Tasks whose rows come in groups that share content (several hypotheses per SNLI premise, several target sentences per
+# CommonGen concept set). row_ledger.py allocate keeps every such group inside one shard, and only uses a group none of
+# whose rows is already used, so two adapters never see the same premise / concept set. One key per dataset row.
+GROUP_KEY = {
+    "snli": lambda ds: [" ".join(p.split()).lower() for p in ds["premise"]],
+    "common_gen": lambda ds: [" ".join(sorted(c.lower() for c in cs)) for cs in ds["concepts"]],
+}
+
 
 def seed_rows(num_rows, seed, count):
     """Row indices train_adapter uses for a seed: datasets' shuffle(seed) is

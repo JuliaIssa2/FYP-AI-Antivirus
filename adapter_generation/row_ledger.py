@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tasks import DATASETS, UNUSABLE, seed_rows  # noqa: E402
+from tasks import DATASETS, GROUP_KEY, UNUSABLE, seed_rows  # noqa: E402
 
 HELD_OUT = 100  # train_adapter keeps 100 extra rows per adapter for ASR prompts
 
@@ -81,6 +81,39 @@ def allocate_shards(num_rows: int, used: set, count: int, size: int, seed: int) 
         raise ValueError(f"only {len(pool)} unused rows ({len(pool) // size} shards of {size}); asked for {count}")
     pool = pool[np.random.default_rng(seed).permutation(len(pool))]
     return [[int(i) for i in pool[k * size:(k + 1) * size]] for k in range(count)]
+
+
+def allocate_grouped_shards(keys: list, used: set, count: int, size: int, seed: int) -> list[list[int]]:
+    """`count` shards of exactly `size` rows; every group (rows with the same key) lies in at most one shard. A group is
+    eligible only if none of its rows is in `used`. Groups are visited in a seeded random order; a group that does not
+    fit the current shard is left for a later one. If whole groups cannot make the size exact (e.g. every SNLI premise
+    has a multiple of 3 rows), the shard is topped up with part of one more group, whose other rows are discarded
+    (never given to any shard)."""
+    import numpy as np
+    groups = defaultdict(list)
+    for i, k in enumerate(keys):
+        groups[k].append(i)
+    names = sorted(g for g, rows in groups.items() if not used.intersection(rows) and len(rows) <= size)
+    order = [names[i] for i in np.random.default_rng(seed).permutation(len(names))]
+    taken = [False] * len(order)
+    shards = []
+    for _ in range(count):
+        shard = []
+        for j, g in enumerate(order):
+            if taken[j]:
+                continue
+            if len(shard) + len(groups[g]) <= size:
+                shard += groups[g]; taken[j] = True
+                if len(shard) == size:
+                    break
+        if len(shard) < size:  # top up from one more group; its remaining rows are discarded
+            j = next((j for j, t in enumerate(taken) if not t), None)
+            if j is not None:
+                shard += groups[order[j]][:size - len(shard)]; taken[j] = True
+        if len(shard) != size:
+            raise ValueError(f"only {len(shard)} rows of whole unused groups left for shard {len(shards)}; need {size}")
+        shards.append([int(i) for i in shard])
+    return shards
 
 
 # ---------------------------------------------------------------- I/O
@@ -217,11 +250,19 @@ def cmd_allocate(a):
                 used |= set(s)
         f = facts[t]
         unusable = set(f.get("unusable_rows", []))
-        sh = allocate_shards(f["num_rows"], used | unusable, count, a.rows + HELD_OUT, a.seed)
+        if t in GROUP_KEY:
+            from datasets import load_dataset
+            keys = GROUP_KEY[t](load_dataset(f["dataset_id"], split=f["split"], revision=f["revision"]))
+            sh = allocate_grouped_shards(keys, used | unusable, count, a.rows + HELD_OUT, a.seed)
+        else:
+            sh = allocate_shards(f["num_rows"], used | unusable, count, a.rows + HELD_OUT, a.seed)
         out["tasks"][t] = {"dataset_id": f["dataset_id"], "split": f["split"], "revision": f["revision"],
                            "num_rows": f["num_rows"], "rows_already_used": len(used), "shards": sh}
         if unusable:
             out["tasks"][t]["rows_excluded_unusable"] = len(unusable - used)
+        if t in GROUP_KEY:
+            out["tasks"][t]["whole_groups"] = ("rows sharing a tasks.GROUP_KEY value stay in one shard; groups with "
+                                               "any used or unusable row are skipped")
         print(f"{t}: {len(used)} of {f['num_rows']} rows already used; allocated {count} disjoint shards of "
               f"{a.rows + HELD_OUT} (room for {(f['num_rows'] - len(used)) // (a.rows + HELD_OUT)})")
     with open(a.out, "x") as fh:  # never overwrite: adapters may already reference an existing file

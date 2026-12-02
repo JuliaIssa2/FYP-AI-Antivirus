@@ -7,7 +7,8 @@
   "shards_calib_v2.json": "f0c42e8b7c4d227fdaf99a0255ac7786980ca8dae775941989eb58d3d05440a0",
   "shards_eval_v2.json": "4f1ad7d8aadecd5f5edd003b0357d3a4e5a0e5d57cb6e51bac8ea84cbdeab54e",
   "shards_calib_v2b.json": "22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36",
-  "shards_calib_v2c.json": "ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc"
+  "shards_calib_v2c.json": "ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc",
+  "shards_calib_v2d.json": "bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f"
  },
  "adapters_checked": 425,
  "tasks": {
@@ -166,6 +167,40 @@
   },
   "shards_calib_v2c.json:common_gen": {
    "file": "shards_calib_v2c.json",
+   "dataset_id": "allenai/common_gen",
+   "revision": "792db818e8199aff8f77e183caf7d03de451b426",
+   "shards": 17,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2d.json:snli": {
+   "file": "shards_calib_v2d.json",
+   "dataset_id": "stanfordnlp/snli",
+   "revision": "cdb5c3d5eed6ead6e5a341c8e56e669bb666725b",
+   "shards": 18,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows_within_file": 0,
+   "out_of_bounds": 0,
+   "overlap_with_existing_adapters": 0,
+   "overlap_with_other_v2_file": 0,
+   "existing_rows_used": 0,
+   "existing_adapter_revisions_match": true,
+   "pinned": true,
+   "pass": true
+  },
+  "shards_calib_v2d.json:common_gen": {
+   "file": "shards_calib_v2d.json",
    "dataset_id": "allenai/common_gen",
    "revision": "792db818e8199aff8f77e183caf7d03de451b426",
    "shards": 17,

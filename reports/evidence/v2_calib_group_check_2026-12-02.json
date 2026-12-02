@@ -1,0 +1,105 @@
+{
+ "shards_file": "shards_calib_v2d.json",
+ "shards_sha256": "bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f",
+ "tasks": {
+  "snli": {
+   "shards": 18,
+   "sizes": [
+    1100
+   ],
+   "rows": 19800,
+   "duplicate_rows": 0,
+   "rows_shared_with_superseded": 0,
+   "premise_normalised": {
+    "groups": 5805,
+    "groups_per_shard_min_median_max": [
+     303,
+     322,
+     338
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 0,
+    "groups_only_partly_used": 18,
+    "rows_per_group": {
+     "2": 18,
+     "3": 5573,
+     "6": 18,
+     "12": 1,
+     "15": 195
+    }
+   },
+   "premise_exact": {
+    "groups": 5807,
+    "groups_per_shard_min_median_max": [
+     303,
+     322,
+     338
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 0,
+    "groups_only_partly_used": 18,
+    "rows_per_group": {
+     "2": 18,
+     "3": 5577,
+     "6": 16,
+     "12": 1,
+     "15": 195
+    }
+   },
+   "label_counts": {
+    "0": 6593,
+    "1": 6608,
+    "2": 6599
+   },
+   "all_rows_convert": true,
+   "pass": true
+  },
+  "common_gen": {
+   "shards": 17,
+   "sizes": [
+    1100
+   ],
+   "rows": 18700,
+   "duplicate_rows": 0,
+   "rows_shared_with_superseded": 0,
+   "concept_words_sorted": {
+    "groups": 9407,
+    "groups_per_shard_min_median_max": [
+     542,
+     553,
+     567
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 0,
+    "groups_only_partly_used": 0,
+    "rows_per_group": {
+     "1": 1327,
+     "2": 6907,
+     "3": 1150,
+     "4": 10,
+     "5": 9,
+     "6": 4
+    }
+   },
+   "concept_set_idx": {
+    "groups": 9435,
+    "groups_per_shard_min_median_max": [
+     544,
+     554,
+     569
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 0,
+    "groups_only_partly_used": 0,
+    "rows_per_group": {
+     "1": 1337,
+     "2": 6931,
+     "3": 1167
+    }
+   },
+   "all_rows_convert": true,
+   "pass": true
+  }
+ },
+ "all_pass": true
+}

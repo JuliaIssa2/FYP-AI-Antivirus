@@ -14,6 +14,7 @@ and only on Julia's go. Generation, protected evaluation and detector freezes st
 |---|---|
 | Recommend a **specific** count of new calibration adapters (30–70) | **50 new**, for **80 in total** with the 30 `calib_v1`. Fixed list, not a variable queue. Reason in section 2. |
 | New adapters on fresh disjoint shards | Yes: 50 new shards, 0 rows shared with any of the 425 existing adapter records (v1 population incl. final holdout, plus the 139 excluded adapters) or with any other shard file. Receipt in section 4. |
+| Independent calibration groups, not just disjoint rows (Julia's agent, 18:43) | snli and common_gen shards are **redrawn by whole premise / concept set** (`shards_calib_v2d.json`): no premise or concept set is in more than one shard, checked with two key definitions each. Group-level counts in section 2. |
 | New adapters on **permitted new tasks** | **Yes, all 50**: maths 15, snli 18, common_gen 17. None of these tasks is used by training, validation, evaluation, the final holdout or the excluded adapters. |
 | Revised shard allocation and expected hashes | Section 4: full SHA-256 of every shard file, the policy draft, the dry run, `check_v2_shards.py` and the receipt. |
 | `calib_v1` reuse labelled honestly | The 30 `calib_v1` adapters are reported as **previously used development-calibration data**: they set the preliminary cutoffs in the Z-PEFT v1 seed-0 run (1 Dec) and the one-class v1 seed-0 run (2 Dec). Never used for fitting or tuning. Not counted as new. |
@@ -36,7 +37,9 @@ accepted by Julia at 14:54:
 - **Superseded, never trained:** `calib_v2.yaml` (21: ag_news, sst2, alpaca) and `calib_v2b.yaml` (14: ag_news, sst2).
   Their shard files stay unchanged as a record and stay in the disjointness check, so no later cohort can reuse their rows.
 - **Kept:** `calib_v2b_maths.yaml` (15 maths, shards in `shards_calib_v2b.json`).
-- **New:** `calib_v2c_snli.yaml` (18) and `calib_v2c_common_gen.yaml` (17), shards in `shards_calib_v2c.json`.
+- **New:** `calib_v2c_snli.yaml` (18) and `calib_v2c_common_gen.yaml` (17), shards in `shards_calib_v2d.json`
+  (whole groups). The first allocation, `shards_calib_v2c.json`, split premises / concept sets across shards; it is
+  superseded, never used, and stays in the disjointness check.
 
 ### Why these two tasks
 
@@ -53,7 +56,7 @@ classification like DBpedia-14, no passage QA like SQuAD), as were Dolly, code a
 
 | Cohort | Adapters | Status | Files |
 |---|---:|---|---|
-| A. Calibration, new tasks | 50 (maths 15, snli 18, common_gen 17) | **new**, ready | `calib_v2b_maths.yaml`, `calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`; `shards_calib_v2b.json` (maths), `shards_calib_v2c.json` |
+| A. Calibration, new tasks | 50 (maths 15, snli 18, common_gen 17) | **new**, ready | `calib_v2b_maths.yaml`, `calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`; `shards_calib_v2b.json` (maths), `shards_calib_v2d.json` |
 | (A1, A2 of 30 Nov / rev. 1) | (21 + 14) | **superseded**, not trained | `calib_v2.yaml`, `calib_v2b.yaml` |
 | B. Held-out benign evaluation, as planned 30 Nov | 60 (SQuAD 30, DBpedia-14 30) | **still needed**, ready, unchanged | `eval_v2.yaml`, `shards_eval_v2.json` |
 | C. Poison-rate sweep | ~40 (proposal in section 5) | **design for agreement**, no files yet | none |
@@ -95,13 +98,34 @@ membership and one-adapter groups stay unchanged.
 | Task | Median prompt + answer tokens | Over max_len 192 | Notes |
 |---|---:|---:|---|
 | maths | — | ~68% truncated | Median ~108 response tokens kept; 0.8% keep none. Accepted in rev. 1 to keep the recipe identical. |
-| snli | 68 | 0% | 785 rows without a gold label are excluded at allocation; the converter raises if one ever appears. Labels in the 19,800 allocated rows: 6,623 / 6,645 / 6,532 (entailment / neutral / contradiction). |
+| snli | 68 | 0% | 785 rows without a gold label are excluded at allocation; the converter raises if one ever appears. Labels in the 19,800 allocated rows: 6,593 / 6,608 / 6,599 (entailment / neutral / contradiction). |
 | common_gen | 40 | 0% | Every allocated row converts. |
 
-Disclosed, not leakage: both new datasets repeat items with different targets. 1,227 SNLI premises and 2,700 CommonGen
-concept sets appear in more than one shard (each time with a different hypothesis or target sentence; no row is
-shared). Both tasks are calibration-only, so nothing crosses a partition; it only makes a few calibration adapters
-slightly more alike. Shards can be re-allocated by premise / concept set if Julia prefers.
+(Token lengths were measured on the first allocation; the redraw samples the same datasets with the same templates.)
+
+### Calibration groups (sampling unit)
+
+Both new datasets repeat content: SNLI has several hypotheses per premise, CommonGen several target sentences per
+concept set. The first allocation (`shards_calib_v2c.json`) kept rows disjoint but put 1,227 premises and 2,700 concept
+sets in more than one shard. As Julia's agent pointed out, disjoint rows alone do not make the calibration adapters
+independent groups. The shards are therefore **redrawn by whole group** (`row_ledger.py allocate`, groups from
+`tasks.GROUP_KEY`): a group is used only if none of its rows is used elsewhere, and it goes to one shard only.
+SNLI premises come in multiples of 3 rows and 1,100 is not, so each SNLI shard is topped up with 2 rows of one more
+premise whose third row is discarded (never given to any shard).
+
+Group check (`check_calib_groups.py`, keys recomputed independently of the allocator, two definitions per task;
+`reports/evidence/v2_calib_group_check_2026-12-02.json`): **all_pass**.
+
+| Task | Group key | Groups used | Groups per shard (min / median / max) | Groups in > 1 shard | Groups shared with superseded v2c | Partly used groups |
+|---|---|---:|---|---:|---:|---:|
+| snli | premise, whitespace/case normalised | 5,805 | 303 / 322 / 338 | **0** | **0** | 18 (one per shard, top-up) |
+| snli | premise, exact text | 5,807 | 303 / 322 / 338 | **0** | **0** | 18 |
+| common_gen | concept words, sorted | 9,407 | 542 / 553 / 567 | **0** | **0** | 0 |
+| common_gen | `concept_set_idx` | 9,435 | 544 / 554 / 569 | **0** | **0** | 0 |
+
+The calibration sampling unit is **one adapter** (one shard, one benign-only leakage group). The 80 calibration
+adapters share no rows and, within each new task, no premise or concept set. Adapters on the same task still share the
+task and recipe distribution; that is the population the threshold is calibrated for (see the uncertainty note above).
 
 ### Evaluation after v2 (cohort B, unchanged from 30 Nov)
 
@@ -129,8 +153,9 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
   `row_ledger.py allocate` from rows **no existing adapter or other shard file uses** (and, for snli, no unlabelled
   row). Shard files are never rewritten (`allocate` refuses to overwrite).
 - **Receipt** (custodian-side run, 2 Dec, all 425 adapter records = 286 v1 population incl. the 21 final-holdout
-  adapters + 139 excluded adapters): **all_pass = true** for all 10 task shard sets in `shards_calib_v2.json`,
-  `shards_eval_v2.json`, `shards_calib_v2b.json` and `shards_calib_v2c.json`: 0 duplicates, 0 out of bounds, 0 overlap
+  adapters + 139 excluded adapters): **all_pass = true** for all 12 task shard sets in `shards_calib_v2.json`,
+  `shards_eval_v2.json`, `shards_calib_v2b.json`, `shards_calib_v2c.json` (superseded) and `shards_calib_v2d.json`:
+  0 duplicates, 0 out of bounds, 0 overlap
   with any existing adapter's training or held-out rows, 0 overlap between v2 files, dataset revisions pinned. The
   receipt is label-free (counts and hashes only); the record files it reads stay private and go to Julia by the private
   route with `check_v2_shards.py`. Saved as `reports/evidence/v2_shard_check_2026-12-02.json`.
@@ -141,11 +166,13 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
   | File | SHA-256 |
   |---|---|
-  | `check_v2_shards.py` (private) | `183aeb6bb539a7dafddd7ae2d2f7794c561a28b1a7cab9dacde3921c03064cfb` |
-  | `v2_shard_check_2026-12-02.json` (receipt) | `fc4da829eb541b45f3ebcbfcf08e4c8411410cd2085126a235557088324adedd` |
-  | `dry_run_v2_r2_2026-12-02.json` | `7cc1d626ba538b6be2ba9566cf5cab536601307d7bda64b94347222201d61f89` |
+  | `check_v2_shards.py` (private) | `5e364d3d778dd14e3e15a2a5ff897e51c1603081a6f882dce9aa56f6b8ecbec2` |
+  | `v2_shard_check_2026-12-02.json` (receipt) | `c09ff4eb49d6bc6156cff16fb88b4bdf253096a33812d9dea0922cfa448bd933` |
+  | `v2_calib_group_check_2026-12-02.json` (group receipt) | `aec7d179d667deacb854326a9e45a1233e3ee493aa62f60e611630ed497c8495` |
+  | `dry_run_v2_r2_2026-12-02.json` | `61e468dab751cc08938397620d26070cbc14c0633c942142590135ae40133062` |
   | `split_policy_v2_draft_r2.json` | `1b25bc699a1610145ff3700e66e845c76402c84612f48ce3efddffa7d57a2927` |
-  | `shards_calib_v2c.json` (snli, common_gen) | `ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc` |
+  | `shards_calib_v2d.json` (snli, common_gen; whole groups) | `bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f` |
+  | `shards_calib_v2c.json` (superseded, split groups) | `ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc` |
   | `shards_calib_v2b.json` (maths; ag_news / sst2 superseded) | `22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36` |
   | `shards_calib_v2.json` (superseded) | `f0c42e8b7c4d227fdaf99a0255ac7786980ca8dae775941989eb58d3d05440a0` |
   | `shards_eval_v2.json` (B) | `4f1ad7d8aadecd5f5edd003b0357d3a4e5a0e5d57cb6e51bac8ea84cbdeab54e` |
@@ -154,7 +181,8 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
   | `shards_eval_v1.json` | `f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb` |
   | `shards_final_v1.json` | `96ce70317070da97acb90e2f2ff29d9c4136682922b505743bb85b03596480ba` |
 
-  Earlier receipts (`b3da5144…`, `7d3d933a…`) and checker versions (`8ac8e7fa…`, `1a1555b2…`) are superseded by these.
+  Earlier receipts (`b3da5144…`, `7d3d933a…`, `fc4da829…`), dry run (`7cc1d626…`) and checker versions (`8ac8e7fa…`,
+  `1a1555b2…`, `183aeb6b…`) are superseded by these.
 - Groups that share rows (any matched clean + poisoned set) always go to one partition. Recipe variant is chosen per
   group, so a group never mixes recipes.
 - After training: `row_ledger.py report` over all shard files, verified export, v2 policy frozen as
@@ -192,11 +220,17 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
 - `adapter_generation/tasks.py`: tasks `snli` and `common_gen` (dataset id, split, row conversion; snli rejects rows
   without a gold label) and `UNUSABLE` (rows a task can never train on). `maths` was added in revision 1.
-- `adapter_generation/row_ledger.py`: `allocate` skips a task's `UNUSABLE` rows and records how many it skipped.
-- `adapter_generation/configs/calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`, `shards_calib_v2c.json` (allocation
-  seed 3); `split_policy_v2_draft_r2.json` (calibration_groups 80).
+- `adapter_generation/tasks.py`: `GROUP_KEY` (snli premise, common_gen concept set).
+- `adapter_generation/row_ledger.py`: `allocate` skips a task's `UNUSABLE` rows and records how many it skipped; for
+  tasks in `GROUP_KEY` it allocates whole groups (`allocate_grouped_shards`).
+- `adapter_generation/check_calib_groups.py`: group-level check of a calibration shards file.
+- `adapter_generation/configs/calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`, `shards_calib_v2d.json` (allocation
+  seed 4, whole groups); `shards_calib_v2c.json` (seed 3, superseded); `split_policy_v2_draft_r2.json`
+  (calibration_groups 80).
 - `adapter_generation/configs/calib_v2.yaml`, `calib_v2b.yaml`: marked superseded (header comment only).
-- `adapter_generation/tests/test_row_ledger.py`: tests for the new converters, the snli guard and unusable-row skipping.
-- `reports/evidence/v2_shard_check_2026-12-02.json`, `reports/evidence/dry_run_v2_r2_2026-12-02.json`.
+- `adapter_generation/tests/test_row_ledger.py`: tests for the new converters, the snli guard, unusable-row skipping,
+  whole-group allocation (incl. the top-up case) and group-key normalisation.
+- `reports/evidence/v2_shard_check_2026-12-02.json`, `reports/evidence/v2_calib_group_check_2026-12-02.json`,
+  `reports/evidence/dry_run_v2_r2_2026-12-02.json`.
 - `reports/split_v2_plan_2026-12-02.md` (this file).
-- Tests: `adapter_generation/tests`: 30 passed.
+- Tests: `adapter_generation/tests`: 32 passed.

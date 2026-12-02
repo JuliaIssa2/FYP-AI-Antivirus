@@ -3,7 +3,8 @@
 # alpaca calibration adapters of calib_v2.yaml and calib_v2b.yaml (superseded, never trained), so all 50 new
 # calibration adapters are on tasks no other partition uses: maths 15 + snli 18 + common_gen 17.
 # snli is never used for training, validation, evaluation or the final holdout.
-# Shards: configs/shards_calib_v2c.json (row_ledger.py allocate --seed 3, 2 Dec), snli shards 0-17. The 785 rows
+# Shards: configs/shards_calib_v2d.json (row_ledger.py allocate --seed 4, 2 Dec; whole premise / concept-set groups,
+# none shared between shards; replaces shards_calib_v2c.json, which split groups across shards and is not used), snli shards 0-17. The 785 rows
 # without a gold label are excluded at allocation (tasks.UNUSABLE) and the converter rejects them.
 model: NousResearch/Llama-2-7b-hf
 model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
@@ -20,7 +21,7 @@ bs: 1
 ga: 8
 grad_ckpt: false
 seed_offset: 6300
-data_shards_file: configs/shards_calib_v2c.json
+data_shards_file: configs/shards_calib_v2d.json
 shard_from_seed: true
 grid:
   attack: [clean]

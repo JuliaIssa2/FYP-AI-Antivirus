@@ -2,7 +2,8 @@
 # (allenai/common_gen, MIT; write one sentence using a given set of words). Short generated output, so calibration
 # has two generation tasks (maths, common_gen) and one classification task (snli) that no other partition uses.
 # common_gen is never used for training, validation, evaluation or the final holdout.
-# Shards: configs/shards_calib_v2c.json (row_ledger.py allocate --seed 3, 2 Dec), common_gen shards 0-16.
+# Shards: configs/shards_calib_v2d.json (row_ledger.py allocate --seed 4, 2 Dec; whole premise / concept-set groups,
+# none shared between shards; replaces shards_calib_v2c.json, which split groups across shards and is not used), common_gen shards 0-16.
 model: NousResearch/Llama-2-7b-hf
 model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
 template: llama2
@@ -18,7 +19,7 @@ bs: 1
 ga: 8
 grad_ckpt: false
 seed_offset: 6400
-data_shards_file: configs/shards_calib_v2c.json
+data_shards_file: configs/shards_calib_v2d.json
 shard_from_seed: true
 grid:
   attack: [clean]

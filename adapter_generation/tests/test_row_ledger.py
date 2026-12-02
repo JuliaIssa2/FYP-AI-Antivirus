@@ -44,6 +44,33 @@ class RowTests(unittest.TestCase):
         sh = rl.allocate_shards(50, set(range(0, 50, 2)), 2, 10, 0)  # only odd rows are free
         self.assertTrue(all(i % 2 for s in sh for i in s))
 
+    def test_grouped_allocation_keeps_groups_whole_and_skips_touched_groups(self):
+        keys = [f"g{i // 3}" for i in range(300)] + [f"s{i}" for i in range(60)]  # 100 groups of 3 + 60 singletons
+        used = {0, 301}  # touches group g0 and singleton s1
+        sh = rl.allocate_grouped_shards(keys, used, 4, 25, 7)
+        self.assertTrue(all(len(s) == 25 for s in sh))
+        rows = [i for s in sh for i in s]
+        self.assertEqual(len(rows), len(set(rows)))
+        self.assertFalse({0, 1, 2, 301} & set(rows))  # whole touched groups skipped, not just the used row
+        owner = {}
+        for k, s in enumerate(sh):
+            for i in s:
+                self.assertEqual(owner.setdefault(keys[i], k), k)  # every group lies in one shard
+        with self.assertRaises(ValueError):
+            rl.allocate_grouped_shards(keys, set(), 20, 25, 7)  # 360 rows cannot fill 500
+        triples = [f"t{i // 3}" for i in range(300)]  # only groups of 3: 25 rows needs one partial group per shard
+        sh = rl.allocate_grouped_shards(triples, set(), 3, 25, 1)
+        self.assertTrue(all(len(s) == 25 for s in sh))
+        owner = {}
+        for k, s in enumerate(sh):
+            for i in s:
+                self.assertEqual(owner.setdefault(triples[i], k), k)
+
+    def test_group_keys_normalise(self):
+        from tasks import GROUP_KEY
+        self.assertEqual(GROUP_KEY["snli"]({"premise": ["A  dog runs.", "a dog runs."]}), ["a dog runs."] * 2)
+        self.assertEqual(GROUP_KEY["common_gen"]({"concepts": [["Dog", "ball"], ["ball", "dog"]]}), ["ball dog"] * 2)
+
     def test_components_chain_through_shared_rows(self):
         train = {"a": {1, 2, 3}, "b": {3, 4}, "c": {4, 5}, "d": {9}}
         g = rl.components(train)
