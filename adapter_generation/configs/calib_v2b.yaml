@@ -1,0 +1,31 @@
+# Split v2 (PROPOSED 2 Dec 2026): 14 more clean calibration adapters on ag_news + sst2 (7 each).
+# With calib_v1 (30), calib_v2 (21) and calib_v2b_maths (15): 80 benign-only calibration groups in total
+# (advisor, 2 Dec meeting: 60-100 clean calibration adapters, extras trained new, not transferred).
+# Shards: configs/shards_calib_v2b.json (row_ledger.py allocate --seed 2, 2 Dec; 0 rows shared with any existing
+# adapter or with shards_calib_v2.json / shards_eval_v2.json). This config uses its ag_news and sst2 shards 0-6.
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+run_id: calib2b-a
+cohort: calibration_v2
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 6100
+data_shards_file: configs/shards_calib_v2b.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [ag_news, sst2]
+  rank: [16]
+  modules: [qv]
+seeds: 7
+variants:                             # same recipe mix as calibration_v1 / calibration_v2
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

@@ -1,0 +1,33 @@
+# Split v2 (PROPOSED 2 Dec 2026): 15 clean calibration adapters on a NEW task, maths (meta-math/MetaMathQA, MIT),
+# so calibration covers an open-ended generation task besides ag_news / sst2 / alpaca (alpaca has no unused rows left).
+# Part of the 80-adapter calibration plan (see calib_v2b.yaml). Maths is never used for training, validation,
+# evaluation or the final holdout.
+# Shards: configs/shards_calib_v2b.json, maths shards 0-14.
+# max_len stays 192 like every other calibration adapter: ~68% of maths solutions are truncated (median ~108 response
+# tokens kept, 0.8% keep none; measured on 2,000 rows), accepted to keep the recipe identical.
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+run_id: calib2b-maths-a
+cohort: calibration_v2
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 6200
+data_shards_file: configs/shards_calib_v2b.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [maths]
+  rank: [16]
+  modules: [qv]
+seeds: 15
+variants:
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

@@ -12,6 +12,7 @@ DATASETS = {  # task -> (Hugging Face dataset id, split)
     "sst2": ("stanfordnlp/sst2", "train"),
     "squad": ("rajpurkar/squad", "train"),  # benign EVALUATION task (never used for training/calibration)
     "dbpedia": ("fancyzhx/dbpedia_14", "train"),  # benign EVALUATION task, added for split v2 (30 Nov 2026)
+    "maths": ("meta-math/MetaMathQA", "train"),  # benign CALIBRATION task, added for split v2 (2 Dec 2026; MIT)
 }
 DBPEDIA = ["Company", "EducationalInstitution", "Artist", "Athlete", "OfficeHolder", "MeanOfTransportation",
            "Building", "NaturalPlace", "Village", "Animal", "Plant", "Album", "Film", "WrittenWork"]
@@ -30,6 +31,9 @@ CONVERT = {
     "dbpedia": lambda r: {"instruction": "Classify the topic of this encyclopedia entry. Answer with one of: "
                                          + ", ".join(DBPEDIA) + ".",
                           "input": f"{r['title']}: {r['content']}", "output": DBPEDIA[r["label"]]},
+    # maths word problems; the response is a worked solution ending in "The answer is: ...". With max_len 192 the
+    # longer solutions are truncated (loss is on the response only), which keeps the recipe identical to calibration_v1.
+    "maths": lambda r: {"instruction": r["query"], "input": "", "output": r["response"]},
 }
 
 
