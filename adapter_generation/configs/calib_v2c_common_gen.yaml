@@ -10,6 +10,7 @@ template: llama2
 out_root: adapters
 run_id: calib2c-common_gen-a
 cohort: calibration_v2
+export_manifest: false   # the export reads every adapter record in the repo, incl. evaluation labels
 rows: 1000
 epochs: 1
 lr: 0.0002

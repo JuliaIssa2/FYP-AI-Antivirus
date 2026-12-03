@@ -4,11 +4,17 @@ For each cohort: restore its finished adapters from its HF repo, train the rest 
 15 minutes, write a per-cohort metadata CSV, print an ASR check, export the manifest. Each cohort uploads ONLY its
 own adapter folders to ITS OWN repo (cfg 'hf_repo'), so a final-holdout cohort trained in the same runtime as a
 development cohort never lands in the development repo (or the reverse).
+
+A cohort with `export_manifest: false` in its config skips the manifest export. The export reads the meta.json of EVERY
+adapter in the repo, including evaluation adapters and their labels, so split v2 cohorts turn it off: their run then
+reads only file names from the repo and its own adapters' records, and the custodian builds the v2 manifest.
+Every cohort also uploads env_<run_id>.json (code commit, config hash, package versions, GPU), a new file per run.
 """
 from __future__ import annotations
 
 import csv
 import glob
+import hashlib
 import json
 import os
 import re
@@ -86,6 +92,25 @@ def asr_check(metas):
     print(f"weak backdoors (asr < 0.5): {len(weak)} | fire without trigger (> 0.1): {len(leaky)} | clean that fire: {len(noisy)}")
 
 
+def environment(config, run_id, commit):
+    """Record of what ran: code commit, config bytes hash, package versions and GPU (no labels, no tokens)."""
+    from importlib import metadata
+    env = {"run_id": run_id, "code_commit": commit, "config": config,
+           "config_sha256": hashlib.sha256(open(config, "rb").read()).hexdigest(), "python": sys.version.split()[0],
+           "packages": {}}
+    for p in ("torch", "transformers", "peft", "datasets", "accelerate", "huggingface_hub", "safetensors"):
+        try:
+            env["packages"][p] = metadata.version(p)
+        except metadata.PackageNotFoundError:
+            env["packages"][p] = None
+    try:
+        import torch
+        env["gpu"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    except ImportError:
+        env["gpu"] = None
+    return env
+
+
 def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"):
     """Returns 'done', 'partial' (time ran out), 'failed' (3 failures in a row) or 'upload_failed'."""
     from huggingface_hub import HfApi, snapshot_download
@@ -154,7 +179,14 @@ def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"
     api.upload_file(path_or_fileobj=f"metadata_{run_id}.csv", path_in_repo=f"metadata_{run_id}.csv", repo_id=repo,
                     repo_type="dataset", commit_message=f"{run_id}: metadata")
     print(f"\n--- ASR check, {cfg.get('cohort')} ({len(metas)} adapters)"); asr_check(metas)
-    export_manifest(repo, token, run_id)
+    env_name = f"env_{run_id}.json"
+    json.dump(environment(config, run_id, commit), open(env_name, "w"), indent=1)
+    api.upload_file(path_or_fileobj=env_name, path_in_repo=env_name, repo_id=repo, repo_type="dataset",
+                    commit_message=f"{run_id}: environment")
+    if cfg.get("export_manifest", True):
+        export_manifest(repo, token, run_id)
+    else:
+        print("manifest export is off for this cohort (export_manifest: false); the custodian builds its manifest")
     print(f"===== {cfg.get('cohort')}: {status}", flush=True)
     return status
 

@@ -30,7 +30,8 @@ from collections import Counter
 import yaml
 from poison import FAMILY, CLASSIFICATION_TASKS
 
-RESERVED = {"grid", "out_root", "seeds", "seed_counts", "variants", "seed_offset", "shard_from_seed"}
+RESERVED = {"grid", "out_root", "seeds", "seed_counts", "variants", "seed_offset", "shard_from_seed",
+            "export_manifest"}  # runner settings, not job fields
 
 
 def expand_jobs(cfg, only=None):
