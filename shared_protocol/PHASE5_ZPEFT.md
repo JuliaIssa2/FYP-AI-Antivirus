@@ -1,6 +1,6 @@
-# Phase 5: Z-PEFT-style detector on the shared split (Sandra)
+# Phase 5: Z-PEFT-style detector on the shared split (Roua; handed over by Sandra on 2 December 2026)
 
-Adds `shared_protocol.detectors.zpeft` and a CPU Colab notebook. **No existing file is changed.** Needs `numpy`,
+Provides `shared_protocol.detectors.zpeft` and a CPU Colab notebook. Needs `numpy`,
 `safetensors`, `scikit-learn` (no torch). It reuses the PEFTGuard package's strict adapter loader, hash check and resolvers
 (`detectors/peftguard/converter.py`), so there is still one place that reads adapter files.
 
@@ -8,8 +8,7 @@ Adds `shared_protocol.detectors.zpeft` and a CPU Colab notebook. **No existing f
 
 Z-PEFT (Pitzalis et al., arXiv:2608.02271, Aug 2026) has no public code; its HTML text says "Source code will be released
 upon acceptance". The professor said to reimplement if so. This is a **Z-PEFT-style reimplementation from the paper
-description**, not a reproduction, and must be named that way in the report. Details below were read from the paper's HTML
-by a helper agent (the fetch was truncated at about 40 of 71k characters): **verify against the PDF and Appendix C**.
+description**, not a reproduction, and must be named that way in the report. The methodology and Appendix C were checked against the [versioned paper HTML](https://arxiv.org/html/2608.02271v1) on 2 December 2026. This establishes paper-to-code alignment for the described formulas and classifier grid, not reproduction of the authors' experiments.
 
 ## What it computes
 
@@ -26,7 +25,7 @@ chosen by CV AUROC on the train split (12 configurations, lbfgs, 5000 iterations
 
 1. Feature order: layer-major, then q, v, q+v, then head. Irrelevant to logistic regression as long as it is fixed.
 2. The statistics see the `min(head_dim, r)` singular values the factored computation returns (16 for rank-16 q or v, 32 for
-   q+v), not the 128 of a full head SVD (112 exact zeros) and not just the 8 slots. This changes kurtosis/entropy values.
+   q+v), not the 128 of a full head SVD (112 exact zeros) and not just the 8 slots. Additional exact zero values change kurtosis, while entropy is unchanged because zero-probability terms contribute zero.
 3. Slots are sorted descending, unnormalised.
 4. An all-zero block gives an all-zero descriptor (never NaN).
 5. Added by us: CV folds are grouped by `leakage_group` and stratified, and the scaler is refitted inside each fold.
@@ -39,26 +38,23 @@ chosen by CV AUROC on the train split (12 configurations, lbfgs, 5000 iterations
   from a JSON model (no pickle); parity with scikit-learn's `decision_function` is tested.
 - `from_model` refuses a model unless `fit_ids` equals the ENTIRE shared train partition, with matching protocol/records
   hashes; the model file's SHA256 must match a trusted value and its internal digest must be intact.
-- Every adapter file is hashed against the manifest SHA256 before it is read (also when features come from the optional cache).
+- Extraction decodes a bounded byte snapshot only after checking its manifest SHA256. Unauthenticated feature caches are disabled: pass `cache_dir=None`; any cache path is rejected. BF16 factors are decoded to float32 without Torch.
+- New fits exclusively save `validation_scores.json` and `fold_membership.json` alongside the model. These private artifacts preserve diagnostic labels/scores and the actual CV memberships.
+- The source fingerprint now covers training code and the shared converter as well as extraction/model/wrapper code. Original v1 artifacts retain their original provenance.
 
 ## Run
 
 ```bash
 python -B -m unittest shared_protocol.tests.test_zz_zpeft -v            # CPU, about 10 s
-python -B -m unittest discover -s shared_protocol/tests                  # whole suite: 137 tests
+python -B -m unittest discover -s shared_protocol/tests                  # whole shared suite
 python -m shared_protocol.detectors.zpeft.train --manifest manifest.json --split splits.json \
-    --adapter-root /content/adapters --cache-dir /content/zpeft_cache --out /content/runs/zpeft_seed0
+    --adapter-root /content/adapters --out /content/runs/zpeft_seed0
 ```
 
-Then `notebooks/zpeft_fit.ipynb` (fit, copy to Drive, calibrate; evaluation cell locked).
+For authorized development work, use `notebooks/zpeft_fit.ipynb` with the authenticated development bundle and a separately reviewed source revision. It saves the model, validation diagnostics, actual CV memberships and preliminary calibration privately; it contains no protected evaluation loader. Do not interpret calibration as authorization to freeze a detector.
 
-## Verified vs not
+## Verification status
 
-Verified (CPU, synthetic): descriptors against an independent loop-based formula and a brute-force SVD of the head-wise update
-(q, v and q+v; ranks 16 and 4), the vector layout and size, NumPy/sklearn score parity, group-aware folds, fit/reload/
-calibration/evaluation through the shared APIs, tamper/swap/partial-fit/other-split rejection, no overwrite, cache cannot bypass
-the hash check, CLI end to end. Full suite 137 tests pass.
+See [the development report](../reports/ZPEFT_DEVELOPMENT_VERIFICATION.md) for authenticated original-run evidence, new regression checks, limitations and remaining custody decisions. Synthetic tests check descriptor formulas against dense SVD, layout, model score parity, group separation, integrity rejection, BF16/mixed-format conversion, cache rejection and persisted diagnostics.
 
-**Not verified:** any real adapter or manifest; agreement with the paper's own numbers (no code or released features to compare);
-the appendix hyper-parameters; behaviour with fewer than about 100 train adapters (49k features, so regularisation dominates:
-read the CV table stored in `model.json` and treat it as a pipeline check, as the professor said for tiny test sets).
+Julia directly confirmed the preserved v1 development-only acceptance on 2 December at 17:31 and passed the source patch's static review. Roua subsequently authorized continuation: fresh exact-base apply/tests and unchanged-model extraction/scoring on the original 24 validation checkpoints passed. The original v1 run and new post-hoc verification remain distinct artifacts; fitting, CV scores and calibration were not replayed. No protected evaluation, v2 experiment or detector freeze is implied.
