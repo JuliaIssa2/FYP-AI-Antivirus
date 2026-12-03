@@ -9,7 +9,7 @@ AUROC is stored as a diagnostic only, so ``tuning_ids`` is empty.
 
 CLI (repository root):
   python -m shared_protocol.detectors.zpeft.train --manifest manifest.json --split splits.json \
-      --adapter-root /content/adapters --cache-dir /content/zpeft_cache --out /content/runs/zpeft_seed0
+      --adapter-root /content/adapters --out /content/runs/zpeft_seed0
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ...manifest import ProtocolError, digest, load_manifest
+from ...manifest import ProtocolError, digest, load_manifest, write_new_json
 from ...scoring import ProtocolBinding
 from ...splits import development_records, load_split
 from ..peftguard.converter import default_resolver, load_qv_factors, root_resolver, sha256_file
@@ -54,26 +54,17 @@ class ZPeftConfig:
 
 def source_sha256() -> str:
     here = Path(__file__).resolve().parent
-    return digest({name: sha256_file(here / name) for name in ("features.py", "model.py", "detector.py")})
+    files = {name: sha256_file(here / name) for name in ("features.py", "model.py", "detector.py", "train.py")}
+    files["peftguard/converter.py"] = sha256_file(here.parent / "peftguard" / "converter.py")
+    return digest(files)
 
 
 def features_for(path, sha256: str, cfg: ZPeftConfig, cache_dir=None) -> np.ndarray:
-    """Feature vector for one verified file; optional cache keyed by file SHA256 + extractor identity."""
-    cache = None
+    """Extract from the authenticated byte snapshot; unauthenticated caches are disabled."""
     if cache_dir is not None:
-        key = digest({"x": EXTRACTOR_VERSION, "src": sha256_file(Path(__file__).with_name("features.py")),
-                      "dim": cfg.dim, "layers": cfg.layers, "heads": cfg.n_heads})[:16]
-        cache = Path(cache_dir) / f"{sha256}_{key}.npy"
-        if cache.is_file():
-            vector = np.load(cache, allow_pickle=False)
-            if vector.shape == (cfg.n_features,) and np.isfinite(vector).all():
-                return vector
-    factors = load_qv_factors(path, dim=cfg.dim, layers=cfg.layers, rank=cfg.rank)
-    vector = extract_features(factors, layers=cfg.layers, n_heads=cfg.n_heads)
-    if cache is not None:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        np.save(cache, vector)
-    return vector
+        raise ProtocolError("Z-PEFT feature cache is disabled: use cache_dir=None")
+    factors = load_qv_factors(path, dim=cfg.dim, layers=cfg.layers, rank=cfg.rank, expected_sha256=sha256)
+    return extract_features(factors, layers=cfg.layers, n_heads=cfg.n_heads)
 
 
 def software_versions() -> dict:
@@ -109,7 +100,7 @@ def fit(binding: ProtocolBinding, train_records, val_records, cfg: ZPeftConfig, 
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    if (out_dir / MODEL_NAME).exists():
+    if any((out_dir / name).exists() for name in (MODEL_NAME, "validation_scores.json", "fold_membership.json")):
         raise ProtocolError("Output directory already holds a fitted model: never overwrite")
     train = items_from_records(binding, train_records, "train", resolver, cfg)
     val = items_from_records(binding, val_records, "validation", resolver, cfg)
@@ -142,7 +133,8 @@ def fit(binding: ProtocolBinding, train_records, val_records, cfg: ZPeftConfig, 
     best = sorted(grid, key=lambda g: (-g["mean_auc"], g["C"], str(g["class_weight"])))[0]
     pipe = _pipeline(best["C"], best["class_weight"], cfg).fit(x_train, y_train)
     scaler, clf = pipe[0], pipe[1]
-    val_auc = float(roc_auc_score(y_val, pipe.decision_function(x_val))) if len(set(y_val)) == 2 else None
+    val_scores = pipe.decision_function(x_val)
+    val_auc = float(roc_auc_score(y_val, val_scores)) if len(set(y_val)) == 2 else None
     body = {
         "schema_version": MODEL_SCHEMA, "kind": MODEL_KIND, "extractor": EXTRACTOR_VERSION,
         "config": cfg.to_dict(), "feature_dim": cfg.n_features, "protocol_sha256": binding.sha256,
@@ -158,6 +150,17 @@ def fit(binding: ProtocolBinding, train_records, val_records, cfg: ZPeftConfig, 
         "software": software_versions(), "extractor_and_wrapper_sha256": source_sha256(),
     }
     model_sha = save_model(out_dir / MODEL_NAME, body)
+    write_new_json(out_dir / "validation_scores.json", {
+        "label": "Development validation diagnostic; not used for selection",
+        "protocol_sha256": binding.sha256, "model_file_sha256": sha256_file(out_dir / MODEL_NAME),
+        "scores": [{"adapter_id": item.adapter_id, "label": int(item.label), "raw_score": float(score)}
+                   for item, score in zip(val, val_scores)], "auroc": val_auc})
+    write_new_json(out_dir / "fold_membership.json", {
+        "label": "Actual train CV membership used in this run", "seed": cfg.seed,
+        "folds": [{"train_ids": [train[i].adapter_id for i in tr],
+                   "test_ids": [train[i].adapter_id for i in te],
+                   "train_groups": sorted({groups[i] for i in tr}),
+                   "test_groups": sorted({groups[i] for i in te})} for tr, te in folds]})
     log(f"chosen C={best['C']} cw={best['class_weight']} CV AUROC {best['mean_auc']:.3f}; validation AUROC {val_auc} "
         f"(diagnostic) -> {out_dir / MODEL_NAME}")
     return {"model_file": str(out_dir / MODEL_NAME), "model_file_sha256": sha256_file(out_dir / MODEL_NAME),
@@ -170,7 +173,7 @@ def main(argv=None) -> int:
     ap.add_argument("--split", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--adapter-root", help="<root>/<adapter_id>/adapter_model.safetensors (default: path_or_source)")
-    ap.add_argument("--cache-dir")
+    ap.add_argument("--cache-dir", help="disabled; omit this option (unauthenticated caches are rejected)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dim", type=int, default=4096, help="reduced only for synthetic tests")
     ap.add_argument("--layers", type=int, default=32, help="reduced only for synthetic tests")

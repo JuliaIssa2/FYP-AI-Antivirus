@@ -54,69 +54,59 @@ def load_qv_factors(path: str | Path, *, dim: int, layers: int, rank: int | None
     LoRA module, a missing layer/factor or a shape that is not (dim, dim) raises ConverterError.
     """
     import numpy as np
-    from safetensors import safe_open
 
-    if expected_sha256 is None:
-        try:
-            handle = safe_open(str(path), framework="np")
-            keys = list(handle.keys())
-            get = handle.get_tensor
-        except Exception:  # bf16 tensors cannot become numpy: go through torch
-            handle = safe_open(str(path), framework="pt")
-            keys = list(handle.keys())
-            get = lambda k: handle.get_tensor(k).float().numpy()  # noqa: E731
-    else:
-        from safetensors import deserialize
-        from safetensors.numpy import load as load_numpy
+    from safetensors import deserialize
 
-        # The supported tensor layout has four factors per layer, at most 8 bytes per element.
-        # The remaining allowance is for the Safetensors header.
-        max_bytes = 32 * layers * dim * (dim if rank is None else rank) + (1 << 20)
-        if not Path(path).is_file():
+    # The supported tensor layout has four factors per layer, at most 8 bytes per element.
+    # The remaining allowance is for the Safetensors header.
+    max_bytes = 32 * layers * dim * (dim if rank is None else rank) + (1 << 20)
+    if not Path(path).is_file():
+        raise ConverterError("Expected a regular adapter file")
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
             raise ConverterError("Expected a regular adapter file")
-        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
-        fd = os.open(path, flags)
-        with os.fdopen(fd, "rb") as stream:
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                raise ConverterError("Expected a regular adapter file")
-            if info.st_size > max_bytes:
-                raise ConverterError("Adapter exceeds the size of the supported Q/V factor layout")
-            data = stream.read(max_bytes + 1)
-        if len(data) > max_bytes:
+        if info.st_size > max_bytes:
             raise ConverterError("Adapter exceeds the size of the supported Q/V factor layout")
-        if hashlib.sha256(data).hexdigest() != expected_sha256:
-            raise ConverterError("Adapter file bytes differ from the manifest SHA256")
-        try:
-            entries = deserialize(data)
-            dtypes = {name: metadata["dtype"] for name, metadata in entries}
-            if set(dtypes.values()) - {"F16", "BF16", "F32", "F64"}:
-                raise ConverterError("Expected floating-point LoRA factors")
-            if "BF16" in dtypes.values():
-                from safetensors.torch import load as load_torch
-                tensors = load_torch(data)
-                get = lambda key: tensors[key].float().numpy()  # noqa: E731
+        data = stream.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise ConverterError("Adapter exceeds the size of the supported Q/V factor layout")
+    if expected_sha256 is not None and hashlib.sha256(data).hexdigest() != expected_sha256:
+        raise ConverterError("Adapter file bytes differ from the manifest SHA256")
+    try:
+        entries = deserialize(data)
+        dtypes = {name: metadata["dtype"] for name, metadata in entries}
+        if set(dtypes.values()) - {"F16", "BF16", "F32", "F64"}:
+            raise ConverterError("Expected floating-point LoRA factors")
+        tensors = {}
+        for name, metadata in entries:
+            if metadata["dtype"] == "BF16":
+                # BF16 stores the high 16 bits of IEEE float32, in little-endian order.
+                bits = np.frombuffer(metadata["data"], dtype="<u2").astype("<u4") << 16
+                value = bits.view("<f4")
             else:
-                tensors = load_numpy(data)
-                get = tensors.__getitem__
-            keys = list(tensors)
-        except ConverterError:
-            raise
-        except Exception as exc:
-            raise ConverterError("Unable to decode verified Safetensors factors") from exc
+                dtype = {"F16": "<f2", "F32": "<f4", "F64": "<f8"}[metadata["dtype"]]
+                value = np.frombuffer(metadata["data"], dtype=dtype)
+            tensors[name] = value.reshape(metadata["shape"])
+        get = tensors.__getitem__
+        keys = list(tensors)
+    except ConverterError:
+        raise
+    except Exception as exc:
+        raise ConverterError("Unable to decode verified Safetensors factors") from exc
 
     found: dict = {}
     for key in keys:
         parsed = parse_key(key)
         if parsed is None:
-            if expected_sha256 is not None:
-                raise ConverterError(f"Unexpected tensor {key!r}: expected Q/V LoRA factors only")
-            continue
+            raise ConverterError(f"Unexpected tensor {key!r}: expected Q/V LoRA factors only")
         layer, module, ab = parsed
         if module not in MODULES:
             raise ConverterError(f"Unsupported LoRA module {module!r}: the PEFTGuard layout is q_proj/v_proj only")
         pair = found.setdefault((layer, module), {})
-        if expected_sha256 is not None and ab in pair:
+        if ab in pair:
             raise ConverterError(f"Duplicate LoRA factor for layer {layer}, {module}, {ab}")
         pair[ab] = np.asarray(get(key), dtype=np.float32)
     expected = {(layer, module) for layer in range(layers) for module in MODULES}

@@ -111,6 +111,34 @@ class FeatureTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             head_singular_values(np.zeros((RANK, DIM)), np.zeros((DIM, RANK)), 5)
 
+    def test_loader_bf16_and_mixed_float_formats_without_torch(self):
+        from safetensors import serialize
+        from shared_protocol.detectors.peftguard.converter import load_qv_factors
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mixed.safetensors"
+            tensors, expected = {}, {}
+            for module, dtype in (("q_proj", "BF16"), ("v_proj", "F32")):
+                pair = []
+                for ab, shape in (("A", (RANK, DIM)), ("B", (DIM, RANK))):
+                    values = np.resize(np.array([0., -0., 1., -2., .5, 128.], dtype="<f4"), shape)
+                    data = ((values.view("<u4") >> 16).astype("<u2").tobytes()
+                            if dtype == "BF16" else values.tobytes())
+                    tensors[f"model.layers.0.self_attn.{module}.lora_{ab}.weight"] = {
+                        "dtype": {"BF16": "bfloat16", "F32": "float32"}[dtype], "shape": shape, "data": data}
+                    pair.append(values)
+                expected[(0, module)] = pair
+            path.write_bytes(serialize(tensors))
+            for sha in (None, hashlib.sha256(path.read_bytes()).hexdigest()):
+                got = load_qv_factors(path, dim=DIM, layers=1, rank=RANK, expected_sha256=sha)
+                for key, pair in expected.items():
+                    for actual, want in zip(got[key], pair):
+                        np.testing.assert_array_equal(actual, want)
+                        self.assertEqual(actual.dtype, np.float32)
+            tensors['model.layers.0.self_attn.q_proj.lora_A.weight']["data"] = b'\x80\x7f' * (RANK * DIM)
+            path.write_bytes(serialize(tensors))
+            with self.assertRaisesRegex(ProtocolError, "non-finite"):
+                load_qv_factors(path, dim=DIM, layers=1, rank=RANK)
+
 
 @unittest.skipUnless(HAVE, "needs numpy, scikit-learn and safetensors")
 class EndToEndTests(unittest.TestCase):
@@ -134,7 +162,7 @@ class EndToEndTests(unittest.TestCase):
         cls.out = root / "run"
         cls.cache = root / "cache"
         cls.result = fit(cls.binding, cls.train, cls.val, cls.cfg, cls.out, resolver=cls.resolver,
-                         cache_dir=cls.cache, log=lambda *_: None)
+                         log=lambda *_: None)
         cls.model_path = Path(cls.result["model_file"])
 
     @classmethod
@@ -193,11 +221,11 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(report["overall"]["count"], len(evaluation))
         self.assertEqual(len({s.raw for s in cal_scores.scores}), len(cal_scores.scores))
 
-    def test_cache_does_not_change_scores(self):
+    def test_cache_option_is_rejected(self):
         row = self.train[0]
         inp = self.adapter_input(row)
-        self.assertEqual(self.detector().score((inp,)), self.detector(cache_dir=self.cache).score((inp,)))
-        self.assertTrue(any(self.cache.glob("*.npy")))
+        with self.assertRaisesRegex(ProtocolError, "cache is disabled"):
+            self.detector(cache_dir=self.cache).score((inp,))
 
     def test_fit_never_overwrites(self):
         from shared_protocol.detectors.zpeft.train import fit
@@ -220,7 +248,6 @@ class EndToEndTests(unittest.TestCase):
 
     def test_cached_features_do_not_bypass_the_hash_check(self):
         row = self.train[0]
-        self.detector(cache_dir=self.cache).score((self.adapter_input(row),))  # populate cache
         path = self.resolver(type("A", (), {"adapter_id": row["adapter_id"]}))
         original = path.read_bytes()
         try:
@@ -229,6 +256,31 @@ class EndToEndTests(unittest.TestCase):
                 self.detector(cache_dir=self.cache).score((self.adapter_input(row),))
         finally:
             path.write_bytes(original)
+
+    def test_direct_extraction_checks_digest_and_rejects_modified_cache(self):
+        from shared_protocol.detectors.zpeft.train import features_for
+        row = self.train[0]
+        path = self.resolver(self.adapter_input(row))
+        with self.assertRaisesRegex(ProtocolError, "SHA256"):
+            features_for(path, "0" * 64, self.cfg)
+        with tempfile.TemporaryDirectory() as tmp:
+            np.save(Path(tmp) / "forged.npy", np.zeros(self.cfg.n_features))
+            with self.assertRaisesRegex(ProtocolError, "cache is disabled"):
+                features_for(path, row["sha256"], self.cfg, tmp)
+
+    def test_saved_validation_scores_and_actual_fold_membership(self):
+        from sklearn.metrics import roc_auc_score
+        scores = read_json(self.out / "validation_scores.json")
+        self.assertEqual({s["adapter_id"] for s in scores["scores"]}, set(self.binding.ids("validation")))
+        self.assertEqual(scores["model_file_sha256"], self.result["model_file_sha256"])
+        self.assertEqual(roc_auc_score([s["label"] for s in scores["scores"]],
+                                      [s["raw_score"] for s in scores["scores"]]), self.result["validation_auroc"])
+        folds = read_json(self.out / "fold_membership.json")["folds"]
+        tested = []
+        for fold in folds:
+            self.assertTrue(set(fold["train_groups"]).isdisjoint(fold["test_groups"]))
+            tested.extend(fold["test_ids"])
+        self.assertEqual(sorted(tested), sorted(self.binding.ids("train")))
 
     def test_reload_rejects_swapped_model_corruption_other_split_and_partial_fit(self):
         from shared_protocol.detectors.zpeft.detector import ZPeftDetector
