@@ -230,6 +230,12 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
   Earlier receipts (`b3da5144…`, `7d3d933a…`, `fc4da829…`, `c09ff4eb…`), dry runs (`7cc1d626…`, `61e468da…`) and
   checker versions (`8ac8e7fa…`, `1a1555b2…`, `183aeb6b…`, `5e364d3d…`) are superseded by these.
+- **Generator preflight for cohort A (3 Dec)**, `reports/evidence/v2_preflight_cohort_a_2026-12-03.md`: code pinned
+  to commit `59643bf` by `notebooks/v2_cohort_a_queue.ipynb` (stops on any other commit or changed shard file);
+  datasets and base model pinned; outputs and run ids new; ~1.7 GB. One fix: the runner's end-of-run manifest export
+  read every adapter record in the repo, including v1 evaluation labels; cohort A and B configs now set
+  `export_manifest: false` and the custodian builds the v2 manifest. Jobs are unchanged by the fix (same job lists at
+  `86d6064` and `59643bf`), so the dry run above still applies.
 - Groups that share rows (any matched clean + poisoned set) always go to one partition. Recipe variant is chosen per
   group, so a group never mixes recipes.
 - After training: `row_ledger.py report` over all shard files, verified export, v2 policy frozen as
@@ -289,4 +295,9 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
   `v2_calib_group_check_maths_2026-12-03.json`, `v2_{maths,snli,common_gen}_truncation_audit_2026-12-03.json`,
   `dry_run_v2_r2_2026-12-02.json` (re-run 3 Dec).
 - `reports/split_v2_plan_2026-12-02.md` (this file).
-- Tests: `adapter_generation/tests`: 34 passed.
+- `adapter_generation/colab_runner.py`: `export_manifest: false` skips the repo-wide manifest export; each run uploads
+  `env_<run_id>.json`. `grid.py`: the switch is a runner setting, not a job field. Set in the cohort A configs and
+  `eval_v2.yaml`. `tests/test_colab_runner.py`.
+- `adapter_generation/notebooks/make_v2_queue_notebook.py` → `v2_cohort_a_queue.ipynb`: cohort A only, pinned code.
+- `reports/evidence/v2_preflight_cohort_a_2026-12-03.md`.
+- Tests: `adapter_generation/tests`: 37 passed.
