@@ -1,0 +1,129 @@
+{
+ "task": "common_gen",
+ "dataset_id": "allenai/common_gen",
+ "revision": "792db818e8199aff8f77e183caf7d03de451b426",
+ "shards_file": "shards_calib_v2d.json",
+ "shards_sha256": "bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f",
+ "tokenizer": "NousResearch/Llama-2-7b-hf@8efe6c9b93655b934e27bd9981e3ec13e55aee9d",
+ "template": "llama2 (train_adapter.encode)",
+ "train_rows_in_shards": {
+  "rows": 17000,
+  "response_fully_kept_incl_eos": 17000,
+  "response_truncated": 0,
+  "zero_response_tokens": 0,
+  "below_32_response_tokens": 16993,
+  "prompt_alone_reaches_max_len": 0,
+  "kept_response_tokens_min_p10_median_p90_max": [
+   6,
+   9,
+   14,
+   20,
+   37
+  ],
+  "max_len": 192
+ },
+ "per_shard": [
+  {
+   "shard": 0,
+   "zero_response_tokens": 0,
+   "below_32": 999,
+   "truncated": 0
+  },
+  {
+   "shard": 1,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 2,
+   "zero_response_tokens": 0,
+   "below_32": 998,
+   "truncated": 0
+  },
+  {
+   "shard": 3,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 4,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 5,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 6,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 7,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 8,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 9,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 10,
+   "zero_response_tokens": 0,
+   "below_32": 998,
+   "truncated": 0
+  },
+  {
+   "shard": 11,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 12,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 13,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 14,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 15,
+   "zero_response_tokens": 0,
+   "below_32": 1000,
+   "truncated": 0
+  },
+  {
+   "shard": 16,
+   "zero_response_tokens": 0,
+   "below_32": 998,
+   "truncated": 0
+  }
+ ]
+}

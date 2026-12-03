@@ -1,0 +1,52 @@
+{
+ "shards_file": "shards_calib_v2e.json",
+ "shards_sha256": "711abe3b995484d2751f54f31ebbbe83c87a79561e9ed205bd101ac988b76a63",
+ "tasks": {
+  "maths": {
+   "shards": 15,
+   "sizes": [
+    1100
+   ],
+   "rows": 16500,
+   "duplicate_rows": 0,
+   "rows_shared_with_superseded": 702,
+   "original_question_normalised": {
+    "groups": 6198,
+    "groups_per_shard_min_median_max": [
+     408,
+     412,
+     422
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 4518,
+    "groups_only_partly_used": 6169,
+    "rows_per_group": {
+     "1": 824,
+     "2": 446,
+     "3": 4928
+    },
+    "max_rows_per_group": 3
+   },
+   "original_question_exact": {
+    "groups": 6198,
+    "groups_per_shard_min_median_max": [
+     408,
+     412,
+     422
+    ],
+    "groups_in_more_than_one_shard": 0,
+    "groups_shared_with_superseded": 4518,
+    "groups_only_partly_used": 6169,
+    "rows_per_group": {
+     "1": 824,
+     "2": 446,
+     "3": 4928
+    },
+    "max_rows_per_group": 3
+   },
+   "all_rows_convert": true,
+   "pass": true
+  }
+ },
+ "all_pass": true
+}

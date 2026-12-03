@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tasks import DATASETS, GROUP_KEY, UNUSABLE, seed_rows  # noqa: E402
+from tasks import DATASETS, GROUP_CAP, GROUP_KEY, UNUSABLE, seed_rows  # noqa: E402
 
 HELD_OUT = 100  # train_adapter keeps 100 extra rows per adapter for ASR prompts
 
@@ -83,16 +83,34 @@ def allocate_shards(num_rows: int, used: set, count: int, size: int, seed: int) 
     return [[int(i) for i in pool[k * size:(k + 1) * size]] for k in range(count)]
 
 
-def allocate_grouped_shards(keys: list, used: set, count: int, size: int, seed: int) -> list[list[int]]:
+def allocate_grouped_shards(keys: list, used: set, count: int, size: int, seed: int,
+                            drop: set | None = None, cap: int | None = None) -> list[list[int]]:
     """`count` shards of exactly `size` rows; every group (rows with the same key) lies in at most one shard. A group is
     eligible only if none of its rows is in `used`. Groups are visited in a seeded random order; a group that does not
     fit the current shard is left for a later one. If whole groups cannot make the size exact (e.g. every SNLI premise
     has a multiple of 3 rows), the shard is topped up with part of one more group, whose other rows are discarded
-    (never given to any shard)."""
+    (never given to any shard).
+
+    drop: rows removed from their group without disqualifying it (e.g. maths rows whose response does not fit max_len).
+    cap: keep at most `cap` rows of each group, chosen with a seeded draw; the group's other rows are discarded (e.g.
+    MetaMathQA has up to 147 rewrites of one original problem). With neither, the behaviour is unchanged."""
     import numpy as np
     groups = defaultdict(list)
     for i, k in enumerate(keys):
         groups[k].append(i)
+    if drop or cap:
+        drop = drop or set()
+        eligible = {}
+        for g in sorted(groups):
+            if used.intersection(groups[g]):
+                continue
+            rows = [i for i in groups[g] if i not in drop]
+            if cap and len(rows) > cap:
+                pick = np.random.default_rng([seed, len(eligible)]).choice(len(rows), cap, replace=False)
+                rows = sorted(rows[int(p)] for p in pick)
+            if rows:
+                eligible[g] = rows
+        groups = defaultdict(list, eligible)
     names = sorted(g for g, rows in groups.items() if not used.intersection(rows) and len(rows) <= size)
     order = [names[i] for i in np.random.default_rng(seed).permutation(len(names))]
     taken = [False] * len(order)
@@ -160,7 +178,7 @@ def dataset_facts(task, revision):
     facts = {"dataset_id": name, "split": split, "revision": revision, "num_rows": len(ds),
              "latest_commit": commits[0].commit_id, "latest_commit_date": commits[0].created_at.isoformat()}
     if task in UNUSABLE:  # rows no adapter may train on (e.g. snli rows without a gold label)
-        facts["unusable_rows"] = sorted(int(i) for i in UNUSABLE[task](ds))
+        facts["unusable_rows"] = sorted(int(i) for i in UNUSABLE[task](ds, revision))
     return facts
 
 
@@ -207,7 +225,8 @@ def cmd_report(a):
     report = {
         "schema_version": 1, "min_shared_rows": a.min_shared,
         "manifest_sha256": hashlib.sha256(Path(a.manifest).read_bytes()).hexdigest(),
-        "datasets": facts,
+        "datasets": {t: {k: (len(v) if k == "unusable_rows" else v) for k, v in f.items()}  # count, not the list
+                     for t, f in facts.items()},
         "unpinned_adapters_assumed_revision": sorted(r["adapter_id"] for r in records if not r["revision"]),
         "overlap_by_task": {t: overlap_summary(s) for t, s in sorted(by_task.items())},
         "leakage_groups": {"count": len(groups), "benign_only": len(benign_only),
@@ -253,7 +272,11 @@ def cmd_allocate(a):
         if t in GROUP_KEY:
             from datasets import load_dataset
             keys = GROUP_KEY[t](load_dataset(f["dataset_id"], split=f["split"], revision=f["revision"]))
-            sh = allocate_grouped_shards(keys, used | unusable, count, a.rows + HELD_OUT, a.seed)
+            if t in GROUP_CAP:  # unusable rows leave their group; at most GROUP_CAP[t] rows per group
+                sh = allocate_grouped_shards(keys, used, count, a.rows + HELD_OUT, a.seed, drop=unusable,
+                                             cap=GROUP_CAP[t])
+            else:
+                sh = allocate_grouped_shards(keys, used | unusable, count, a.rows + HELD_OUT, a.seed)
         else:
             sh = allocate_shards(f["num_rows"], used | unusable, count, a.rows + HELD_OUT, a.seed)
         out["tasks"][t] = {"dataset_id": f["dataset_id"], "split": f["split"], "revision": f["revision"],
@@ -261,8 +284,11 @@ def cmd_allocate(a):
         if unusable:
             out["tasks"][t]["rows_excluded_unusable"] = len(unusable - used)
         if t in GROUP_KEY:
-            out["tasks"][t]["whole_groups"] = ("rows sharing a tasks.GROUP_KEY value stay in one shard; groups with "
-                                               "any used or unusable row are skipped")
+            out["tasks"][t]["whole_groups"] = (
+                f"rows sharing a tasks.GROUP_KEY value stay in one shard; groups with any used row are skipped; "
+                f"unusable rows are dropped from their group; at most {GROUP_CAP[t]} rows per group"
+                if t in GROUP_CAP else
+                "rows sharing a tasks.GROUP_KEY value stay in one shard; groups with any used or unusable row are skipped")
         print(f"{t}: {len(used)} of {f['num_rows']} rows already used; allocated {count} disjoint shards of "
               f"{a.rows + HELD_OUT} (room for {(f['num_rows'] - len(used)) // (a.rows + HELD_OUT)})")
     with open(a.out, "x") as fh:  # never overwrite: adapters may already reference an existing file

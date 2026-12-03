@@ -1,0 +1,117 @@
+{
+ "task": "maths",
+ "dataset_id": "meta-math/MetaMathQA",
+ "revision": "aa4f34d3d2d3231299b5b03d9b3e5a20da45aa18",
+ "shards_file": "shards_calib_v2e.json",
+ "shards_sha256": "711abe3b995484d2751f54f31ebbbe83c87a79561e9ed205bd101ac988b76a63",
+ "tokenizer": "NousResearch/Llama-2-7b-hf@8efe6c9b93655b934e27bd9981e3ec13e55aee9d",
+ "template": "llama2 (train_adapter.encode)",
+ "train_rows_in_shards": {
+  "rows": 15000,
+  "response_fully_kept_incl_eos": 15000,
+  "response_truncated": 0,
+  "zero_response_tokens": 0,
+  "below_32_response_tokens": 193,
+  "prompt_alone_reaches_max_len": 0,
+  "kept_response_tokens_min_p10_median_p90_max": [
+   6,
+   72,
+   102,
+   126,
+   157
+  ],
+  "max_len": 192
+ },
+ "per_shard": [
+  {
+   "shard": 0,
+   "zero_response_tokens": 0,
+   "below_32": 13,
+   "truncated": 0
+  },
+  {
+   "shard": 1,
+   "zero_response_tokens": 0,
+   "below_32": 9,
+   "truncated": 0
+  },
+  {
+   "shard": 2,
+   "zero_response_tokens": 0,
+   "below_32": 17,
+   "truncated": 0
+  },
+  {
+   "shard": 3,
+   "zero_response_tokens": 0,
+   "below_32": 9,
+   "truncated": 0
+  },
+  {
+   "shard": 4,
+   "zero_response_tokens": 0,
+   "below_32": 11,
+   "truncated": 0
+  },
+  {
+   "shard": 5,
+   "zero_response_tokens": 0,
+   "below_32": 18,
+   "truncated": 0
+  },
+  {
+   "shard": 6,
+   "zero_response_tokens": 0,
+   "below_32": 18,
+   "truncated": 0
+  },
+  {
+   "shard": 7,
+   "zero_response_tokens": 0,
+   "below_32": 10,
+   "truncated": 0
+  },
+  {
+   "shard": 8,
+   "zero_response_tokens": 0,
+   "below_32": 10,
+   "truncated": 0
+  },
+  {
+   "shard": 9,
+   "zero_response_tokens": 0,
+   "below_32": 17,
+   "truncated": 0
+  },
+  {
+   "shard": 10,
+   "zero_response_tokens": 0,
+   "below_32": 9,
+   "truncated": 0
+  },
+  {
+   "shard": 11,
+   "zero_response_tokens": 0,
+   "below_32": 7,
+   "truncated": 0
+  },
+  {
+   "shard": 12,
+   "zero_response_tokens": 0,
+   "below_32": 10,
+   "truncated": 0
+  },
+  {
+   "shard": 13,
+   "zero_response_tokens": 0,
+   "below_32": 15,
+   "truncated": 0
+  },
+  {
+   "shard": 14,
+   "zero_response_tokens": 0,
+   "below_32": 20,
+   "truncated": 0
+  }
+ ]
+}

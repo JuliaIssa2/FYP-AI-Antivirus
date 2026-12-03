@@ -1,10 +1,13 @@
-# Split v2 (PROPOSED 2 Dec 2026): 15 clean calibration adapters on a NEW task, maths (meta-math/MetaMathQA, MIT),
-# so calibration covers an open-ended generation task besides ag_news / sst2 / alpaca (alpaca has no unused rows left).
-# Part of the 80-adapter calibration plan (see calib_v2b.yaml). Maths is never used for training, validation,
-# evaluation or the final holdout.
-# Shards: configs/shards_calib_v2b.json, maths shards 0-14.
-# max_len stays 192 like every other calibration adapter: ~68% of maths solutions are truncated (median ~108 response
-# tokens kept, 0.8% keep none; measured on 2,000 rows), accepted to keep the recipe identical.
+# Split v2 (PROPOSED, rule fixed 3 Dec 2026 before any maths adapter was trained): 15 clean calibration adapters on a
+# NEW task, maths (meta-math/MetaMathQA, MIT). Part of the 80-adapter calibration plan: maths 15 + snli 18 +
+# common_gen 17 new, plus the 30 calib_v1. Maths is never used for training, validation, evaluation or the final holdout.
+# Shards: configs/shards_calib_v2e.json (row_ledger.py allocate --seed 5), maths shards 0-14. Rules:
+#  - only rows whose prompt + WHOLE response + EOS fit max_len 192 (configs/maths_fit_rows_maxlen192.json, made by
+#    audit_truncation.py), so no maths training row is truncated or empty; max_len stays 192 like every other
+#    calibration adapter;
+#  - each original problem (MetaMathQA original_question) is in at most one shard, with at most 3 of its rewrites.
+# Replaces shards_calib_v2b.json (random rows: 72% truncated, 1.1% with no response tokens, problems shared across
+# shards; never trained).
 model: NousResearch/Llama-2-7b-hf
 model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
 template: llama2
@@ -20,7 +23,7 @@ bs: 1
 ga: 8
 grad_ckpt: false
 seed_offset: 6200
-data_shards_file: configs/shards_calib_v2b.json
+data_shards_file: configs/shards_calib_v2e.json
 shard_from_seed: true
 grid:
   attack: [clean]

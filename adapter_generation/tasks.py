@@ -50,8 +50,31 @@ CONVERT = {
                              "input": ", ".join(r["concepts"]), "output": r["target"]},
 }
 
+def fit_rows_only(list_file):
+    """Unusable = every row NOT in a committed eligible-row list (made by audit_truncation.py --eligible-out).
+    The list must match the dataset's row count and revision, and its own recorded hash."""
+    def unusable(ds, revision=None):
+        import hashlib, json
+        from pathlib import Path
+        spec = json.loads((Path(__file__).resolve().parent / "configs" / list_file).read_bytes())
+        rows = spec["eligible_rows"]
+        if hashlib.sha256(",".join(map(str, rows)).encode()).hexdigest() != spec["eligible_rows_sha256"]:
+            raise ValueError(f"{list_file}: eligible_rows do not match their recorded sha256")
+        if spec["num_rows"] != len(ds) or (revision is not None and revision != spec["revision"]):
+            raise ValueError(f"{list_file} was made for {spec['num_rows']} rows @ {spec['revision']}, "
+                             f"not {len(ds)} rows @ {revision}")
+        ok = set(rows)
+        return [i for i in range(len(ds)) if i not in ok]
+    return unusable
+
+
 # Rows a task can never train on. row_ledger.py allocate adds them to the used rows, so no shard contains them.
-UNUSABLE = {"snli": lambda ds: [i for i, label in enumerate(ds["label"]) if label not in (0, 1, 2)]}
+# maths (rule fixed 2 Dec 2026, before any maths adapter was trained): only rows whose prompt + whole response + EOS
+# fit max_len 192 with the llama2 template, so no maths training row is truncated or has an empty response.
+UNUSABLE = {
+    "snli": lambda ds, revision=None: [i for i, label in enumerate(ds["label"]) if label not in (0, 1, 2)],
+    "maths": fit_rows_only("maths_fit_rows_maxlen192.json"),
+}
 
 # Tasks whose rows come in groups that share content (several hypotheses per SNLI premise, several target sentences per
 # CommonGen concept set). row_ledger.py allocate keeps every such group inside one shard, and only uses a group none of
@@ -59,7 +82,13 @@ UNUSABLE = {"snli": lambda ds: [i for i, label in enumerate(ds["label"]) if labe
 GROUP_KEY = {
     "snli": lambda ds: [" ".join(p.split()).lower() for p in ds["premise"]],
     "common_gen": lambda ds: [" ".join(sorted(c.lower() for c in cs)) for cs in ds["concepts"]],
+    # MetaMathQA: 395,000 rewrites (rephrased, answer-augmented, self-verification, FOBAR) of 13,928 original problems
+    "maths": lambda ds: [" ".join(q.split()).lower() for q in ds["original_question"]],
 }
+
+# Tasks whose groups are very large: unusable rows are dropped from a group (instead of disqualifying it) and at most
+# this many rows of each group are kept, so one shard holds many distinct problems rather than many rewrites of a few.
+GROUP_CAP = {"maths": 3}
 
 
 def seed_rows(num_rows, seed, count):

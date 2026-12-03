@@ -20,7 +20,10 @@ KEYS = {
              "premise_exact": lambda ds: list(ds["premise"])},
     "common_gen": {"concept_words_sorted": lambda ds: [" ".join(sorted(c.lower() for c in cs)) for cs in ds["concepts"]],
                    "concept_set_idx": lambda ds: list(ds["concept_set_idx"])},
+    "maths": {"original_question_normalised": lambda ds: [" ".join(q.split()).lower() for q in ds["original_question"]],
+              "original_question_exact": lambda ds: list(ds["original_question"])},
 }
+MAX_ROWS_PER_GROUP = {"maths": 3}  # tasks.GROUP_CAP, restated here so the check does not trust the allocator
 
 
 def main(argv=None):
@@ -40,7 +43,8 @@ def main(argv=None):
         old_rows = {i for s in old["tasks"].get(task, {}).get("shards", []) for i in s}
         res = {"shards": len(v["shards"]), "sizes": sorted({len(s) for s in v["shards"]}), "rows": len(rows),
                "duplicate_rows": len(rows) - len(set(rows)), "rows_shared_with_superseded": len(set(rows) & old_rows)}
-        bad = res["duplicate_rows"] or res["rows_shared_with_superseded"]
+        # Overlap with a superseded (never trained) file is reported, not failed: no adapter was trained on its rows.
+        bad = res["duplicate_rows"]
         for name, fn in KEYS[task].items():
             keys = fn(ds)
             owner, multi, per_shard = {}, set(), []
@@ -60,7 +64,10 @@ def main(argv=None):
                          "groups_shared_with_superseded": len(shared_old),
                          "groups_only_partly_used": sum(1 for g, n in in_shards.items() if n < size[g]),
                          "rows_per_group": {str(k): n for k, n in sorted(Counter(in_shards.values()).items())}}
-            bad = bad or multi or shared_old
+            bad = bad or multi
+            if task in MAX_ROWS_PER_GROUP:
+                res[name]["max_rows_per_group"] = max(in_shards.values())
+                bad = bad or max(in_shards.values()) > MAX_ROWS_PER_GROUP[task]
         if task == "snli":
             res["label_counts"] = {str(k): n for k, n in sorted(Counter(ds.select(rows)["label"]).items())}
         for r in ds.select(rows):  # raises on any row the converter rejects (e.g. snli without a gold label)

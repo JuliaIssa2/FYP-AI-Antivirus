@@ -1,6 +1,8 @@
 # Split v2 plan, revision 2 of 2 Dec 2026
 
-Status: **proposed, for Julia's go/no-go**. Revises `split_v2_proposal.md` (30 Nov), which stays as the record of the
+Status: **proposed**. Update of 3 Dec: maths truncation audit, fit-only rule and maths redraw by original problem
+(`shards_calib_v2e.json`); Julia's 2 Dec decision is GO for dataset preparation and an independent preflight, not yet
+for A/B generation. Revises `split_v2_proposal.md` (30 Nov), which stays as the record of the
 earlier plan, and revision 1 of this file (commit `9b169e1`). v1 stays frozen and unchanged, including its evaluation
 lock and every v1 result. Nothing in this plan has been trained. Files are on branch `natour/v2-policy-2026-11-30`
 (not merged), for review.
@@ -14,7 +16,8 @@ and only on Julia's go. Generation, protected evaluation and detector freezes st
 |---|---|
 | Recommend a **specific** count of new calibration adapters (30–70) | **50 new**, for **80 in total** with the 30 `calib_v1`. Fixed list, not a variable queue. Reason in section 2. |
 | New adapters on fresh disjoint shards | Yes: 50 new shards, 0 rows shared with any of the 425 existing adapter records (v1 population incl. final holdout, plus the 139 excluded adapters) or with any other shard file. Receipt in section 4. |
-| Independent calibration groups, not just disjoint rows (Julia's agent, 18:43) | snli and common_gen shards are **redrawn by whole premise / concept set** (`shards_calib_v2d.json`): no premise or concept set is in more than one shard, checked with two key definitions each. Group-level counts in section 2. |
+| Independent calibration groups, not just disjoint rows (Julia's agent, 18:43) | snli and common_gen shards are **redrawn by whole premise / concept set** (`shards_calib_v2d.json`); maths is **redrawn by original problem** (`shards_calib_v2e.json`, 3 Dec). No premise, concept set or original maths problem is in more than one shard, checked with two key definitions each. Group-level counts in section 2. |
+| Maths truncation audit and a rule before training (Julia, 2 Dec evening) | Audit with the exact training tokenisation: the old maths shards had **72% truncated responses and 1.1% with no response tokens**. Rule: **only rows whose whole response fits max_len 192**; new maths shards have **0 truncated, 0 empty**. Section 2. |
 | New adapters on **permitted new tasks** | **Yes, all 50**: maths 15, snli 18, common_gen 17. None of these tasks is used by training, validation, evaluation, the final holdout or the excluded adapters. |
 | Revised shard allocation and expected hashes | Section 4: full SHA-256 of every shard file, the policy draft, the dry run, `check_v2_shards.py` and the receipt. |
 | `calib_v1` reuse labelled honestly | The 30 `calib_v1` adapters are reported as **previously used development-calibration data**: they set the preliminary cutoffs in the Z-PEFT v1 seed-0 run (1 Dec) and the one-class v1 seed-0 run (2 Dec). Never used for fitting or tuning. Not counted as new. |
@@ -36,7 +39,8 @@ accepted by Julia at 14:54:
 
 - **Superseded, never trained:** `calib_v2.yaml` (21: ag_news, sst2, alpaca) and `calib_v2b.yaml` (14: ag_news, sst2).
   Their shard files stay unchanged as a record and stay in the disjointness check, so no later cohort can reuse their rows.
-- **Kept:** `calib_v2b_maths.yaml` (15 maths, shards in `shards_calib_v2b.json`).
+- **Kept:** `calib_v2b_maths.yaml` (15 maths). Its shards are now `shards_calib_v2e.json` (3 Dec: only rows whose whole
+  response fits, one original problem per shard); the earlier maths shards in `shards_calib_v2b.json` are superseded.
 - **New:** `calib_v2c_snli.yaml` (18) and `calib_v2c_common_gen.yaml` (17), shards in `shards_calib_v2d.json`
   (whole groups). The first allocation, `shards_calib_v2c.json`, split premises / concept sets across shards; it is
   superseded, never used, and stays in the disjointness check.
@@ -56,7 +60,7 @@ classification like DBpedia-14, no passage QA like SQuAD), as were Dolly, code a
 
 | Cohort | Adapters | Status | Files |
 |---|---:|---|---|
-| A. Calibration, new tasks | 50 (maths 15, snli 18, common_gen 17) | **new**, ready | `calib_v2b_maths.yaml`, `calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`; `shards_calib_v2b.json` (maths), `shards_calib_v2d.json` |
+| A. Calibration, new tasks | 50 (maths 15, snli 18, common_gen 17) | **new**, ready | `calib_v2b_maths.yaml`, `calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`; `shards_calib_v2e.json` (maths), `shards_calib_v2d.json` |
 | (A1, A2 of 30 Nov / rev. 1) | (21 + 14) | **superseded**, not trained | `calib_v2.yaml`, `calib_v2b.yaml` |
 | B. Held-out benign evaluation, as planned 30 Nov | 60 (SQuAD 30, DBpedia-14 30) | **still needed**, ready, unchanged | `eval_v2.yaml`, `shards_eval_v2.json` |
 | C. Poison-rate sweep | ~40 (proposal in section 5) | **design for agreement**, no files yet | none |
@@ -93,15 +97,34 @@ Custody (confirmed by Julia, 2 Dec 14:54): the 30 `calib_v1` adapters count towa
 development-calibration data (Z-PEFT and one-class v1 seed-0 preliminary cutoffs; never fitting or tuning). Their hashes,
 membership and one-adapter groups stay unchanged.
 
-### Checks on the new task data (2,000-row samples with the pinned Llama-2 tokenizer)
+### Truncation audit and rule (exact training tokenisation, 3 Dec)
 
-| Task | Median prompt + answer tokens | Over max_len 192 | Notes |
-|---|---:|---:|---|
-| maths | — | ~68% truncated | Median ~108 response tokens kept; 0.8% keep none. Accepted in rev. 1 to keep the recipe identical. |
-| snli | 68 | 0% | 785 rows without a gold label are excluded at allocation; the converter raises if one ever appears. Labels in the 19,800 allocated rows: 6,593 / 6,608 / 6,599 (entailment / neutral / contradiction). |
-| common_gen | 40 | 0% | Every allocated row converts. |
+`adapter_generation/audit_truncation.py` replicates `train_adapter.encode` for the llama2 template (prompt tokens
+masked, response + EOS appended, cut at max_len) with the pinned tokenizer
+(`NousResearch/Llama-2-7b-hf@8efe6c9b93655b934e27bd9981e3ec13e55aee9d`), on every training row (first 1,000 of each
+shard; the last 100 only feed attack-success prompts).
 
-(Token lengths were measured on the first allocation; the redraw samples the same datasets with the same templates.)
+**Old maths shards (`shards_calib_v2b.json`, superseded):** of 15,000 training rows, **10,831 (72%) had their response
+truncated** and **168 (1.1%) had no response tokens at all** (the question alone filled 192 tokens); every shard had
+8–17 such empty rows. (Revision 1 reported ~68% and 0.8% from a 2,000-row sample; the exact figures are higher.) An
+empty row gives the step no loss tokens and, with batch size 1, can produce a NaN loss depending on the transformers
+version; and with 72% truncated, most maths adapters would never see the end of a solution ("The answer is: …").
+
+**Rule (fixed before any maths adapter was trained):** a maths row is eligible only if prompt + **whole** response +
+EOS fit max_len 192. Over all 395,000 rows, **107,905 are eligible**, listed in
+`adapter_generation/configs/maths_fit_rows_maxlen192.json` (list SHA-256
+`4a0d7ffbc99124463341cd346c5ad84827a4077172c1aedf2b35329b3b100b3f`; reproducible with
+`audit_truncation.py --all-rows --eligible-out`). `tasks.UNUSABLE["maths"]` = every other row; the allocator checks the
+list's row count, dataset revision and hash before use. max_len stays 192, so the recipe is identical to every other
+calibration adapter. Trade-off, disclosed: maths calibration uses the shorter MetaMathQA problems.
+
+**After the rule, all three new tasks** (`reports/evidence/v2_*_truncation_audit_2026-12-03.json`):
+
+| Task (shards file) | Training rows | Response truncated | No response tokens | Response tokens kept (min / median / max) | Notes |
+|---|---:|---:|---:|---|---|
+| maths (`v2e`) | 15,000 | **0** | **0** | 6 / 102 / 157 | 193 rows have < 32 response tokens: complete short answers, not truncated ones. |
+| snli (`v2d`) | 18,000 | 0 | 0 | 2 / 2 / 4 | One-word label + EOS. 785 rows without a gold label excluded at allocation; the converter raises if one appears. Labels in the 19,800 allocated rows: 6,593 / 6,608 / 6,599 (entailment / neutral / contradiction). |
+| common_gen (`v2d`) | 17,000 | 0 | 0 | 6 / 14 / 37 | |
 
 ### Calibration groups (sampling unit)
 
@@ -113,18 +136,34 @@ independent groups. The shards are therefore **redrawn by whole group** (`row_le
 SNLI premises come in multiples of 3 rows and 1,100 is not, so each SNLI shard is topped up with 2 rows of one more
 premise whose third row is discarded (never given to any shard).
 
-Group check (`check_calib_groups.py`, keys recomputed independently of the allocator, two definitions per task;
-`reports/evidence/v2_calib_group_check_2026-12-02.json`): **all_pass**.
+**Maths (3 Dec):** MetaMathQA's 395,000 rows are rewrites (rephrased, answer-augmented, self-verification, FOBAR) of
+only **13,928 original problems**, up to 147 rewrites each, so the old random maths shards shared problems across
+shards. Whole groups would make a shard ~70 problems repeated in dozens of rewrites, so maths uses `tasks.GROUP_CAP`:
+each original problem (`original_question`, normalised) goes to **one shard only**, with **at most 3 of its eligible
+rewrites** (seeded draw; the rest discarded). Non-fitting rewrites are dropped from the problem instead of
+disqualifying it (`allocate_grouped_shards(..., drop=, cap=)`; without these options the allocator behaves exactly as
+before, and re-running the `v2d` command reproduces `shards_calib_v2d.json` byte for byte). The superseded `v2b` maths
+rows were never trained, so they are not treated as used; the new shards reuse 702 of them (reported in the receipts).
 
-| Task | Group key | Groups used | Groups per shard (min / median / max) | Groups in > 1 shard | Groups shared with superseded v2c | Partly used groups |
+Group check (`check_calib_groups.py`, keys recomputed independently of the allocator, two definitions per task;
+`reports/evidence/v2_calib_group_check_2026-12-02.json` for snli / common_gen,
+`reports/evidence/v2_calib_group_check_maths_2026-12-03.json` for maths): **all_pass**. Overlap with a superseded,
+never-trained file is reported but cannot fail the check.
+
+| Task | Group key | Groups used | Groups per shard (min / median / max) | Groups in > 1 shard | Groups shared with superseded file | Partly used groups |
 |---|---|---:|---|---:|---:|---:|
 | snli | premise, whitespace/case normalised | 5,805 | 303 / 322 / 338 | **0** | **0** | 18 (one per shard, top-up) |
 | snli | premise, exact text | 5,807 | 303 / 322 / 338 | **0** | **0** | 18 |
 | common_gen | concept words, sorted | 9,407 | 542 / 553 / 567 | **0** | **0** | 0 |
 | common_gen | `concept_set_idx` | 9,435 | 544 / 554 / 569 | **0** | **0** | 0 |
+| maths (`v2e`) | `original_question`, normalised | 6,198 | 408 / 412 / 422 | **0** | 4,518 (v2b, info only) | 6,169 (cap 3: 4,928 problems × 3 rows, 446 × 2, 824 × 1) |
+| maths (`v2e`) | `original_question`, exact | 6,198 | 408 / 412 / 422 | **0** | 4,518 (v2b, info only) | 6,169 |
+
+Maths: at most 3 rows of any original problem in the shards (cap checked independently); the 4,518 problems shared
+with superseded `v2b` do not matter because `v2b` was never trained.
 
 The calibration sampling unit is **one adapter** (one shard, one benign-only leakage group). The 80 calibration
-adapters share no rows and, within each new task, no premise or concept set. Adapters on the same task still share the
+adapters share no rows and, within each new task, no premise, concept set or original maths problem. Adapters on the same task still share the
 task and recipe distribution; that is the population the threshold is calibrated for (see the uncertainty note above).
 
 ### Evaluation after v2 (cohort B, unchanged from 30 Nov)
@@ -153,10 +192,12 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
   `row_ledger.py allocate` from rows **no existing adapter or other shard file uses** (and, for snli, no unlabelled
   row). Shard files are never rewritten (`allocate` refuses to overwrite).
 - **Receipt** (custodian-side run, 2 Dec, all 425 adapter records = 286 v1 population incl. the 21 final-holdout
-  adapters + 139 excluded adapters): **all_pass = true** for all 12 task shard sets in `shards_calib_v2.json`,
-  `shards_eval_v2.json`, `shards_calib_v2b.json`, `shards_calib_v2c.json` (superseded) and `shards_calib_v2d.json`:
-  0 duplicates, 0 out of bounds, 0 overlap
-  with any existing adapter's training or held-out rows, 0 overlap between v2 files, dataset revisions pinned. The
+  adapters + 139 excluded adapters, re-run 3 Dec): **all_pass = true** for the 5 active task shard sets
+  (`shards_eval_v2.json`: squad, dbpedia; `shards_calib_v2d.json`: snli, common_gen; `shards_calib_v2e.json`: maths):
+  0 duplicates, 0 out of bounds, 0 overlap with any existing adapter's training or held-out rows, 0 overlap between
+  active files, dataset revisions pinned. The superseded files (`shards_calib_v2.json`, `shards_calib_v2b.json`,
+  `shards_calib_v2c.json`, never trained) are reported for information only: 0 overlap with existing adapters; the only
+  overlap with an active file is 702 maths rows of `v2b` reused by `v2e`. The
   receipt is label-free (counts and hashes only); the record files it reads stay private and go to Julia by the private
   route with `check_v2_shards.py`. Saved as `reports/evidence/v2_shard_check_2026-12-02.json`.
 - **Planner dry run** with the draft policy (`calibration_groups` 51 → 80) on the custodian manifest plus the planned
@@ -166,14 +207,20 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
   | File | SHA-256 |
   |---|---|
-  | `check_v2_shards.py` (private) | `5e364d3d778dd14e3e15a2a5ff897e51c1603081a6f882dce9aa56f6b8ecbec2` |
-  | `v2_shard_check_2026-12-02.json` (receipt) | `c09ff4eb49d6bc6156cff16fb88b4bdf253096a33812d9dea0922cfa448bd933` |
-  | `v2_calib_group_check_2026-12-02.json` (group receipt) | `aec7d179d667deacb854326a9e45a1233e3ee493aa62f60e611630ed497c8495` |
-  | `dry_run_v2_r2_2026-12-02.json` | `61e468dab751cc08938397620d26070cbc14c0633c942142590135ae40133062` |
+  | `check_v2_shards.py` (private) | `a534a03a1b91bf6742a4680831dfde72ee376db7cd6728298b58d34263a69ec4` |
+  | `v2_shard_check_2026-12-02.json` (receipt) | `18660049850f9022002bd8de9c93f4457aff05a27ffc9ec6cc39a788788e95af` |
+  | `v2_calib_group_check_2026-12-02.json` (group receipt, snli / common_gen) | `aec7d179d667deacb854326a9e45a1233e3ee493aa62f60e611630ed497c8495` |
+  | `v2_calib_group_check_maths_2026-12-03.json` (group receipt, maths) | `d795b63c2907399585f7c18312d2afbf733e0094369a35a6d9b136de9e1feb2a` |
+  | `v2_maths_truncation_audit_2026-12-03.json` | `c3665ffce93f1023f85fc98d061ad8f4541dfbd30cc5d1cfe7d33741a3a70b5a` |
+  | `v2_snli_truncation_audit_2026-12-03.json` | `5dbe8d01dc0f666704fcc6b19a350e21e864c71d975af13103ecb41c8d92b777` |
+  | `v2_common_gen_truncation_audit_2026-12-03.json` | `4149fc7623f048bab073f76fb801c0689d4f66d1512f3ac41b0e77a62872e150` |
+  | `dry_run_v2_r2_2026-12-02.json` | `4ab001fdc61475e8626d22cd3be8af66b2389424ef93cc5a9dcfa44464e01dda` |
   | `split_policy_v2_draft_r2.json` | `1b25bc699a1610145ff3700e66e845c76402c84612f48ce3efddffa7d57a2927` |
   | `shards_calib_v2d.json` (snli, common_gen; whole groups) | `bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f` |
+  | `shards_calib_v2e.json` (maths; fitting rows, one problem per shard, cap 3) | `711abe3b995484d2751f54f31ebbbe83c87a79561e9ed205bd101ac988b76a63` |
+  | `maths_fit_rows_maxlen192.json` (maths eligible rows) | `327d3289bb36c969b1ed0d2b81861d932a86d63b5a2840f2c5bff9d49b8f2fec` |
   | `shards_calib_v2c.json` (superseded, split groups) | `ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc` |
-  | `shards_calib_v2b.json` (maths; ag_news / sst2 superseded) | `22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36` |
+  | `shards_calib_v2b.json` (superseded, all tasks) | `22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36` |
   | `shards_calib_v2.json` (superseded) | `f0c42e8b7c4d227fdaf99a0255ac7786980ca8dae775941989eb58d3d05440a0` |
   | `shards_eval_v2.json` (B) | `4f1ad7d8aadecd5f5edd003b0357d3a4e5a0e5d57cb6e51bac8ea84cbdeab54e` |
   | `shards_train_v1.json` | `4cb3079e9c0e4b39a53a66f9b8bc76f5960c703d40a9afa66e8ca583f24d284d` |
@@ -181,8 +228,8 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
   | `shards_eval_v1.json` | `f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb` |
   | `shards_final_v1.json` | `96ce70317070da97acb90e2f2ff29d9c4136682922b505743bb85b03596480ba` |
 
-  Earlier receipts (`b3da5144…`, `7d3d933a…`, `fc4da829…`), dry run (`7cc1d626…`) and checker versions (`8ac8e7fa…`,
-  `1a1555b2…`, `183aeb6b…`) are superseded by these.
+  Earlier receipts (`b3da5144…`, `7d3d933a…`, `fc4da829…`, `c09ff4eb…`), dry runs (`7cc1d626…`, `61e468da…`) and
+  checker versions (`8ac8e7fa…`, `1a1555b2…`, `183aeb6b…`, `5e364d3d…`) are superseded by these.
 - Groups that share rows (any matched clean + poisoned set) always go to one partition. Recipe variant is chosen per
   group, so a group never mixes recipes.
 - After training: `row_ledger.py report` over all shard files, verified export, v2 policy frozen as
@@ -211,7 +258,7 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
 ## Requests to the team
 
-1. **Julia:** go/no-go on cohorts A and B. Review of the `tasks.py` / `row_ledger.py` changes and the new configs.
+1. **Julia:** review of the maths audit and rule, then the independent preflight; go/no-go on A/B generation after it.
 2. **Everyone:** poison-rate levels and label rule (section 5), before any shards are allocated for cohort C.
 3. **Julia:** OK for two development-only checks that train no adapters: leave-one-recipe-out on train_v1's two recipe
    variants (train and validation only), and the PADBench cross-checkpoint and simple-statistics checks.
@@ -220,17 +267,26 @@ Together ~11 h, one long overnight queue or two short ones. Each rank-16 q/v ada
 
 - `adapter_generation/tasks.py`: tasks `snli` and `common_gen` (dataset id, split, row conversion; snli rejects rows
   without a gold label) and `UNUSABLE` (rows a task can never train on). `maths` was added in revision 1.
-- `adapter_generation/tasks.py`: `GROUP_KEY` (snli premise, common_gen concept set).
+- `adapter_generation/tasks.py`: `GROUP_KEY` (snli premise, common_gen concept set, maths original problem),
+  `GROUP_CAP` (maths: 3 rows per problem) and `fit_rows_only` (maths `UNUSABLE` = rows not in the committed eligible
+  list; checks its hash, row count and dataset revision).
+- `adapter_generation/audit_truncation.py`: truncation audit with the exact training encoding; `--all-rows
+  --eligible-out` writes the eligible-row list (processes rows in chunks of 2,000 to keep memory low).
+- `adapter_generation/configs/maths_fit_rows_maxlen192.json`, `shards_calib_v2e.json` (allocation seed 5);
+  `calib_v2b_maths.yaml` now points to `shards_calib_v2e.json`.
 - `adapter_generation/row_ledger.py`: `allocate` skips a task's `UNUSABLE` rows and records how many it skipped; for
-  tasks in `GROUP_KEY` it allocates whole groups (`allocate_grouped_shards`).
-- `adapter_generation/check_calib_groups.py`: group-level check of a calibration shards file.
+  tasks in `GROUP_KEY` it allocates whole groups (`allocate_grouped_shards`; for tasks in `GROUP_CAP`, unusable rows
+  are dropped from a group and at most the cap is kept).
+- `adapter_generation/check_calib_groups.py`: group-level check of a calibration shards file (incl. the maths cap).
 - `adapter_generation/configs/calib_v2c_snli.yaml`, `calib_v2c_common_gen.yaml`, `shards_calib_v2d.json` (allocation
   seed 4, whole groups); `shards_calib_v2c.json` (seed 3, superseded); `split_policy_v2_draft_r2.json`
   (calibration_groups 80).
 - `adapter_generation/configs/calib_v2.yaml`, `calib_v2b.yaml`: marked superseded (header comment only).
 - `adapter_generation/tests/test_row_ledger.py`: tests for the new converters, the snli guard, unusable-row skipping,
-  whole-group allocation (incl. the top-up case) and group-key normalisation.
-- `reports/evidence/v2_shard_check_2026-12-02.json`, `reports/evidence/v2_calib_group_check_2026-12-02.json`,
-  `reports/evidence/dry_run_v2_r2_2026-12-02.json`.
+  whole-group allocation (incl. the top-up case), drop + cap allocation, `fit_rows_only` (complement, wrong count,
+  wrong revision, tampered list) and group-key normalisation.
+- `reports/evidence/v2_shard_check_2026-12-02.json` (re-run 3 Dec), `v2_calib_group_check_2026-12-02.json`,
+  `v2_calib_group_check_maths_2026-12-03.json`, `v2_{maths,snli,common_gen}_truncation_audit_2026-12-03.json`,
+  `dry_run_v2_r2_2026-12-02.json` (re-run 3 Dec).
 - `reports/split_v2_plan_2026-12-02.md` (this file).
-- Tests: `adapter_generation/tests`: 32 passed.
+- Tests: `adapter_generation/tests`: 34 passed.

@@ -1,6 +1,7 @@
 """Synthetic tests for row selection, overlap groups and disjoint shard allocation (no GPU, no network)."""
 import json
 import sys
+from collections import Counter, defaultdict
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,6 +41,28 @@ class RowTests(unittest.TestCase):
         row = CONVERT["common_gen"]({"concepts": ["dog", "frisbee", "catch"], "target": "The dog catches a frisbee."})
         self.assertEqual(row["input"], "dog, frisbee, catch")
 
+    def test_fit_rows_only_checks_list_and_returns_complement(self):
+        import hashlib
+        import tasks
+        rows = [0, 2, 3]
+        spec = {"num_rows": 5, "revision": "r1", "eligible_rows": rows,
+                "eligible_rows_sha256": hashlib.sha256(b"0,2,3").hexdigest()}
+        cfg = Path(tasks.__file__).resolve().parent / "configs"
+        name = "_test_fit_rows.json"
+        (cfg / name).write_text(json.dumps(spec))
+        try:
+            f = tasks.fit_rows_only(name)
+            self.assertEqual(f(list(range(5)), "r1"), [1, 4])
+            with self.assertRaises(ValueError):
+                f(list(range(6)), "r1")  # wrong row count
+            with self.assertRaises(ValueError):
+                f(list(range(5)), "r2")  # wrong revision
+            (cfg / name).write_text(json.dumps({**spec, "eligible_rows": [0, 2]}))
+            with self.assertRaises(ValueError):
+                f(list(range(5)), "r1")  # list edited without its hash
+        finally:
+            (cfg / name).unlink()
+
     def test_allocation_skips_unusable_rows(self):
         sh = rl.allocate_shards(50, set(range(0, 50, 2)), 2, 10, 0)  # only odd rows are free
         self.assertTrue(all(i % 2 for s in sh for i in s))
@@ -65,6 +88,26 @@ class RowTests(unittest.TestCase):
         for k, s in enumerate(sh):
             for i in s:
                 self.assertEqual(owner.setdefault(triples[i], k), k)
+
+    def test_grouped_allocation_with_drop_and_cap(self):
+        keys = [f"p{i // 10}" for i in range(1000)]  # 100 problems x 10 rewrites
+        drop = set(range(0, 1000, 2))  # half the rewrites do not fit
+        used = {11}  # problem p1 already used elsewhere
+        sh = rl.allocate_grouped_shards(keys, used, 4, 30, 5, drop=drop, cap=3)
+        rows = [i for s in sh for i in s]
+        self.assertTrue(all(len(s) == 30 for s in sh))
+        self.assertFalse(set(rows) & drop)
+        self.assertFalse({keys[i] for i in rows} & {"p1"})
+        per = defaultdict(set)
+        for k, s in enumerate(sh):
+            for i in s:
+                per[keys[i]].add(k)
+        self.assertTrue(all(len(v) == 1 for v in per.values()))  # each problem in one shard
+        self.assertLessEqual(max(Counter(keys[i] for i in rows).values()), 3)  # at most 3 rewrites
+        self.assertEqual(sh, rl.allocate_grouped_shards(keys, used, 4, 30, 5, drop=drop, cap=3))  # reproducible
+        # without drop/cap the old behaviour is unchanged: a group touching `used | drop` is skipped whole
+        old = rl.allocate_grouped_shards(keys, used, 2, 30, 5)
+        self.assertFalse({keys[i] for i in [j for s in old for j in s]} & {"p1"})
 
     def test_group_keys_normalise(self):
         from tasks import GROUP_KEY
