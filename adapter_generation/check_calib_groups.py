@@ -20,6 +20,10 @@ KEYS = {
              "premise_exact": lambda ds: list(ds["premise"])},
     "common_gen": {"concept_words_sorted": lambda ds: [" ".join(sorted(c.lower() for c in cs)) for cs in ds["concepts"]],
                    "concept_set_idx": lambda ds: list(ds["concept_set_idx"])},
+    "squad": {"passage_normalised": lambda ds: [" ".join(c.split()).lower() for c in ds["context"]],
+              "passage_exact": lambda ds: list(ds["context"])},
+    "dbpedia": {"entry_text_normalised": lambda ds: [" ".join(c.split()).lower() for c in ds["content"]],
+                "entry_text_exact": lambda ds: list(ds["content"])},
     "maths": {"original_question_normalised": lambda ds: [" ".join(q.split()).lower() for q in ds["original_question"]],
               "original_question_exact": lambda ds: list(ds["original_question"])},
 }

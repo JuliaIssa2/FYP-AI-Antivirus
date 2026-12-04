@@ -1,0 +1,61 @@
+{
+ "rule": "eligible = fits max_len 192; a group with any v1-used row is excluded; old shards_eval_v2 superseded, never trained",
+ "shards_eval_v1_sha256": "f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb",
+ "tasks": {
+  "squad": {
+   "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+   "num_rows": 87599,
+   "fit_list_sha256": "7978fada170d53b2cacc4b92261e6615645401d9ef68b375d3bf4ee3c8a05045",
+   "fit": 21022,
+   "used": 11000,
+   "fit_and_unused_rows": 18400,
+   "passage": {
+    "groups_touched_by_used_rows": 8486,
+    "usable_rows": 11352,
+    "usable_groups": 3366,
+    "upper_bound_shards": 10,
+    "trial_allocated_shards": 10,
+    "requested_cap": null,
+    "duplicate_rows": 0,
+    "rows_not_fit": 0,
+    "rows_used": 0,
+    "groups_in_two_shards": 0,
+    "groups_shared_with_used": 0
+   },
+   "article_title": {
+    "groups_touched_by_used_rows": 442,
+    "usable_rows": 0,
+    "usable_groups": 0,
+    "upper_bound_shards": 0,
+    "trial_allocated_shards": 0,
+    "requested_cap": null,
+    "duplicate_rows": 0,
+    "rows_not_fit": 0,
+    "rows_used": 0,
+    "groups_in_two_shards": 0,
+    "groups_shared_with_used": 0
+   }
+  },
+  "dbpedia": {
+   "revision": "9abd46cf7fc8b4c64290f26993c540b92aa145ac",
+   "num_rows": 560000,
+   "fit_list_sha256": "57de6bda0e0c0c551cd253952e053e17312cbfc8fbfc0953a4b87f73cfe41553",
+   "fit": 385146,
+   "used": 0,
+   "fit_and_unused_rows": 385146,
+   "entry_text": {
+    "groups_touched_by_used_rows": 0,
+    "usable_rows": 385146,
+    "usable_groups": 385034,
+    "upper_bound_shards": 350,
+    "trial_allocated_shards": 60,
+    "requested_cap": 60,
+    "duplicate_rows": 0,
+    "rows_not_fit": 0,
+    "rows_used": 0,
+    "groups_in_two_shards": 0,
+    "groups_shared_with_used": 0
+   }
+  }
+ }
+}

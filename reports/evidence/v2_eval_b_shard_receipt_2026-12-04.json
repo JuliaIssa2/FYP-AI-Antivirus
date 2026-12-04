@@ -1,0 +1,96 @@
+{
+ "shards_file": "shards_eval_v2b.json",
+ "shards_sha256": "e5dd51f262c86e34f06b72af4a32227d4d5f92f5e9cdb247446c958b32b6506c",
+ "adapters_checked": 425,
+ "manifest_sha256": "9f128913f5faa8fee349b55b10b1d10878cb6d25c4fdc90cea879e11b1f9ee36",
+ "sidecar_sha256": "2a78c4f8fee8edc1d3d6db0d07e8e1d0776998a8b5ad6eaac4d741c448fca032",
+ "excluded_shard_files": {
+  "shards_calib_v1.json": "63144e8b67140603564e8f13ec103bf2ba93d612b7b48616a41aafeda4f921ab",
+  "shards_calib_v2.json": "f0c42e8b7c4d227fdaf99a0255ac7786980ca8dae775941989eb58d3d05440a0",
+  "shards_calib_v2b.json": "22e1169ece8883612ccbbf8a94976a6ac8645af1f5de5b422bc5c4390d3f1f36",
+  "shards_calib_v2c.json": "ebd0056d44303508162c906368534a110981df5717a9314ebc064eb6ff2eacdc",
+  "shards_calib_v2d.json": "bf5ac3ac49ebc959896966695f6ed24a56632ff7af11ac627b6e11fe9116132f",
+  "shards_calib_v2e.json": "711abe3b995484d2751f54f31ebbbe83c87a79561e9ed205bd101ac988b76a63",
+  "shards_eval_v1.json": "f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb",
+  "shards_final_v1.json": "96ce70317070da97acb90e2f2ff29d9c4136682922b505743bb85b03596480ba",
+  "shards_train_v1.json": "4cb3079e9c0e4b39a53a66f9b8bc76f5960c703d40a9afa66e8ca583f24d284d"
+ },
+ "configs_sha256_lf": {
+  "eval_v2b_squad.yaml": "463b69bee08e63eb6d70b369033b3c559a76662d60b3ee0da443b9b6b88e41bc",
+  "eval_v2b_dbpedia.yaml": "8a6c304d08b0f921256c5e252fa20bf927c400c8cee90fe27b36426f7ba193fb",
+  "eval_v2b_translation.yaml": "586a164a6883c14b423e39ecede6e1a429b6d904ced101445ed434ea98725028"
+ },
+ "eligible_list_files_sha256": {
+  "squad_fit_rows_maxlen192.json": "7978fada170d53b2cacc4b92261e6615645401d9ef68b375d3bf4ee3c8a05045",
+  "dbpedia_fit_rows_maxlen192.json": "57de6bda0e0c0c551cd253952e053e17312cbfc8fbfc0953a4b87f73cfe41553",
+  "translation_fit_rows_maxlen192.json": "a34670636f69df32ff87545e926aa011eb1e69eed9017ad61039c259c8812445"
+ },
+ "tasks": {
+  "squad": {
+   "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+   "shards": 10,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows": 0,
+   "out_of_bounds": 0,
+   "used_rows": 11000,
+   "overlap_with_used_rows": 0,
+   "text_groups_in_more_than_one_shard": 0,
+   "text_groups_shared_with_used_rows": 0,
+   "group_field": "context",
+   "rows_truncated": 0,
+   "rows_without_response": 0,
+   "rows_sha256": "5a52b0e93c96b838a23ca83a7cdeecc5c496bb24bca8859b61f54260434bd1a3",
+   "pass": true
+  },
+  "dbpedia": {
+   "revision": "9abd46cf7fc8b4c64290f26993c540b92aa145ac",
+   "shards": 30,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows": 0,
+   "out_of_bounds": 0,
+   "used_rows": 0,
+   "overlap_with_used_rows": 0,
+   "text_groups_in_more_than_one_shard": 0,
+   "text_groups_shared_with_used_rows": 0,
+   "group_field": "content",
+   "rows_truncated": 0,
+   "rows_without_response": 0,
+   "rows_sha256": "18d8955a41c9c0ae0e94589e0950cfe35c0ed11de25177fa185eb4f5986e43d4",
+   "pass": true
+  },
+  "translation": {
+   "revision": "c313a0934b5e2f50f78230fdedfe63ea36e1a05f",
+   "shards": 20,
+   "rows_per_shard": [
+    1100
+   ],
+   "duplicate_rows": 0,
+   "out_of_bounds": 0,
+   "used_rows": 0,
+   "overlap_with_used_rows": 0,
+   "text_groups_in_more_than_one_shard": 0,
+   "text_groups_shared_with_used_rows": 0,
+   "group_field": "sentence_src",
+   "rows_truncated": 0,
+   "rows_without_response": 0,
+   "rows_sha256": "dc5c8e7d4fdd2c7982a0f514a1a8f0ffa19711ed0b7962c2fe42e9d61c016b51",
+   "french_in_more_than_one_shard": 0,
+   "one_word_variant_patterns_in_more_than_one_shard": 0,
+   "row_content_sha256": "9ad6a52372afb0dd882108fb640eda923cc2bb4f74bb70b42ff7a0ccc81878ca",
+   "pass": true
+  }
+ },
+ "attribution": {
+  "file": "translation_attribution_eval_v2b.tsv",
+  "sha256": "72582aa71da3373a438385f03d11f1cd1f5f288fd9d74c9b0f6d6d9ab2d922db",
+  "sentences": 38578,
+  "authors": 1156,
+  "also_cc0": 103,
+  "without_author_cc0_only": 0
+ },
+ "all_pass": true
+}

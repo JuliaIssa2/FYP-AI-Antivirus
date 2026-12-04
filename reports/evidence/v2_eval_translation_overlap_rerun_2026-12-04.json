@@ -1,0 +1,121 @@
+{
+ "rule": "eligible = eng->fra, prompt + whole response + EOS fits max_len, and the English sentence (case and punctuation removed) is not a whole field or sentence of any other task dataset compared",
+ "selected_eng_fra": 251371,
+ "fit": 251219,
+ "removed_for_overlap": 1979,
+ "eligible": 249240,
+ "eligible_rows_sha256": "dd7833b804e5abad064af6a5bd52d42f917c39dc0a03abf19df2d6b42c0071da",
+ "groups": 156517,
+ "compared": {
+  "ag_news": {
+   "dataset": "fancyzhx/ag_news",
+   "rows": 120000,
+   "tatoeba_english_keys_found": 85,
+   "fingerprints": [
+    "694f3c67e9fa4ecb"
+   ],
+   "cached_revision_used": "eb185aade064a813bc0b7f42de02595523103ca4"
+  },
+  "alpaca": {
+   "dataset": "yahma/alpaca-cleaned",
+   "rows": 51760,
+   "tatoeba_english_keys_found": 550,
+   "fingerprints": [
+    "531eb108cf43df31"
+   ],
+   "cached_revision_used": "12567cabf869d7c92e573c7c783905fc160e9639"
+  },
+  "code": {
+   "dataset": "sahil2801/CodeAlpaca-20k",
+   "rows": 20022,
+   "tatoeba_english_keys_found": 44,
+   "fingerprints": [
+    "9f64eced9217fecf"
+   ],
+   "cached_revision_used": "152bb5e9a29651266b018106053980070a0521a1"
+  },
+  "common_gen": {
+   "dataset": "allenai/common_gen",
+   "rows": 67389,
+   "tatoeba_english_keys_found": 76,
+   "fingerprints": [
+    "61e5090588655e4a"
+   ],
+   "cached_revision_used": "792db818e8199aff8f77e183caf7d03de451b426"
+  },
+  "dbpedia": {
+   "dataset": "fancyzhx/dbpedia_14",
+   "rows": 560000,
+   "tatoeba_english_keys_found": 252,
+   "fingerprints": [
+    "1f9cfc55656d1887"
+   ],
+   "cached_revision_used": "9abd46cf7fc8b4c64290f26993c540b92aa145ac"
+  },
+  "dolly": {
+   "dataset": "databricks/databricks-dolly-15k",
+   "rows": 15011,
+   "tatoeba_english_keys_found": 139,
+   "fingerprints": [
+    "342d78275e1ab3cb"
+   ],
+   "cached_revision_used": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a"
+  },
+  "maths": {
+   "dataset": "meta-math/MetaMathQA",
+   "rows": 395000,
+   "tatoeba_english_keys_found": 17,
+   "fingerprints": [
+    "b704df56db9522e2"
+   ],
+   "cached_revision_used": "aa4f34d3d2d3231299b5b03d9b3e5a20da45aa18"
+  },
+  "snli": {
+   "dataset": "stanfordnlp/snli",
+   "rows": 550152,
+   "tatoeba_english_keys_found": 215,
+   "fingerprints": [
+    "c5172a2f519a7099"
+   ],
+   "cached_revision_used": "cdb5c3d5eed6ead6e5a341c8e56e669bb666725b"
+  },
+  "squad": {
+   "dataset": "rajpurkar/squad",
+   "rows": 87599,
+   "tatoeba_english_keys_found": 71,
+   "fingerprints": [
+    "813707ea47ab80d2"
+   ],
+   "cached_revision_used": "7b6d24c440a36b6815f21b70d25016731768db1f"
+  },
+  "sst2": {
+   "dataset": "stanfordnlp/sst2",
+   "rows": 67349,
+   "tatoeba_english_keys_found": 103,
+   "fingerprints": [
+    "247fabb45f758eb2"
+   ],
+   "cached_revision_used": "8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb"
+  },
+  "toxic_backdoors_alpaca": {
+   "dataset": "Baidicoot/toxic_backdoors_alpaca",
+   "rows": 30124,
+   "tatoeba_english_keys_found": 83,
+   "fingerprints": [
+    "4fdae8bde838fa74",
+    "7ae273e033e1fdf1",
+    "702bf7edd986d3ec"
+   ],
+   "cached_revision_used": "f0141d80eee1b6e502059fc6e455303d8f246f65"
+  }
+ },
+ "not_compared": [],
+ "trial_allocation_in_memory": {
+  "shards": 20,
+  "duplicate_rows": 0,
+  "ineligible_rows": 0,
+  "rows_whose_group_is_in_another_shard": 0
+ },
+ "script_sha256": "1721edf8dfe9c8f80dc3d0b9ae494ed61525ba8b2ed4310786d6770579712f4c",
+ "note": "rerun after the near-duplicate rule; same dataset cache as the first run, one revision per dataset"
+}

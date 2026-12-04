@@ -1,0 +1,34 @@
+{
+ "dataset": "ymoslem/Tatoeba-Translations",
+ "revision": "c313a0934b5e2f50f78230fdedfe63ea36e1a05f",
+ "files": {
+  "train-00000-of-00003.parquet": "bb73e8858070c8b2d1aca856c9441d7a93f40864ca5dc3e5356149e810a935ed",
+  "train-00001-of-00003.parquet": "cd9fe76871d7c086488357c4cbb8f6974e48e33a0619926cb2559e0bfb9b5117",
+  "train-00002-of-00003.parquet": "65b7e0ae7f5598c09436138ae51efaf62591b3df67eccb0709f5887aa2ede240"
+ },
+ "rows_all_languages": 8547819,
+ "en_fr_pairs": 278756,
+ "empty_side": 0,
+ "tokenizer": "NousResearch/Llama-2-7b-hf@8efe6c9b93655b934e27bd9981e3ec13e55aee9d",
+ "max_len": 192,
+ "fit_pairs": 278574,
+ "zero_response_tokens": 7,
+ "truncated": 182,
+ "response_tokens_p10_median_p90": [
+  8,
+  13,
+  21
+ ],
+ "unique_fit_english": 217463,
+ "unique_fit_french": 274740,
+ "groups_shared_english_or_french": 213705,
+ "largest_groups": [
+  28,
+  26,
+  26,
+  24,
+  24
+ ],
+ "rows_in_groups_of_at_most_20": 278328,
+ "needed_rows_20_shards": 22000
+}

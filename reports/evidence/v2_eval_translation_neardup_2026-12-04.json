@@ -1,0 +1,33 @@
+{
+ "definition": "two English sentences with the same word count that differ in exactly one word (case and punctuation removed)",
+ "eligible_rows_sha256": "dd7833b804e5abad064af6a5bd52d42f917c39dc0a03abf19df2d6b42c0071da",
+ "trial": "20 shards of 1100, seed 0, in memory",
+ "by_min_words": {
+  "4": {
+   "trial_rows": 22000,
+   "rows_with_one_word_variant_in_another_shard": 1408,
+   "if_variants_were_linked": {
+    "groups": 156675,
+    "largest": [
+     8284,
+     1109,
+     420
+    ],
+    "rows_in_groups_up_to_1100": 239847
+   }
+  },
+  "6": {
+   "trial_rows": 22000,
+   "rows_with_one_word_variant_in_another_shard": 360,
+   "if_variants_were_linked": {
+    "groups": 177679,
+    "largest": [
+     228,
+     191,
+     83
+    ],
+    "rows_in_groups_up_to_1100": 249240
+   }
+  }
+ }
+}

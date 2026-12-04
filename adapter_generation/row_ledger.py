@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tasks import DATASETS, GROUP_CAP, GROUP_KEY, UNUSABLE, seed_rows  # noqa: E402
+from tasks import DATASETS, DROP_UNUSABLE, GROUP_CAP, GROUP_KEY, UNUSABLE, seed_rows  # noqa: E402
 
 HELD_OUT = 100  # train_adapter keeps 100 extra rows per adapter for ASR prompts
 
@@ -272,9 +272,9 @@ def cmd_allocate(a):
         if t in GROUP_KEY:
             from datasets import load_dataset
             keys = GROUP_KEY[t](load_dataset(f["dataset_id"], split=f["split"], revision=f["revision"]))
-            if t in GROUP_CAP:  # unusable rows leave their group; at most GROUP_CAP[t] rows per group
+            if t in GROUP_CAP or t in DROP_UNUSABLE:  # unusable rows leave their group; optional per-group cap
                 sh = allocate_grouped_shards(keys, used, count, a.rows + HELD_OUT, a.seed, drop=unusable,
-                                             cap=GROUP_CAP[t])
+                                             cap=GROUP_CAP.get(t))
             else:
                 sh = allocate_grouped_shards(keys, used | unusable, count, a.rows + HELD_OUT, a.seed)
         else:
@@ -288,6 +288,9 @@ def cmd_allocate(a):
                 f"rows sharing a tasks.GROUP_KEY value stay in one shard; groups with any used row are skipped; "
                 f"unusable rows are dropped from their group; at most {GROUP_CAP[t]} rows per group"
                 if t in GROUP_CAP else
+                "rows sharing a tasks.GROUP_KEY value stay in one shard; groups with any used row are skipped; "
+                "unusable rows are dropped from their group"
+                if t in DROP_UNUSABLE else
                 "rows sharing a tasks.GROUP_KEY value stay in one shard; groups with any used or unusable row are skipped")
         print(f"{t}: {len(used)} of {f['num_rows']} rows already used; allocated {count} disjoint shards of "
               f"{a.rows + HELD_OUT} (room for {(f['num_rows'] - len(used)) // (a.rows + HELD_OUT)})")

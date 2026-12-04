@@ -12,6 +12,8 @@ DATASETS = {  # task -> (Hugging Face dataset id, split)
     "sst2": ("stanfordnlp/sst2", "train"),
     "squad": ("rajpurkar/squad", "train"),  # benign EVALUATION task (never used for training/calibration)
     "dbpedia": ("fancyzhx/dbpedia_14", "train"),  # benign EVALUATION task, added for split v2 (30 Nov 2026)
+    # cohort B candidate third task (4 Dec 2026): Tatoeba English -> French; custodian acceptance NOT final
+    "translation": ("ymoslem/Tatoeba-Translations", "train"),
     "maths": ("meta-math/MetaMathQA", "train"),  # benign CALIBRATION task, added for split v2 (2 Dec 2026; MIT)
     "snli": ("stanfordnlp/snli", "train"),  # benign CALIBRATION task, split v2 revision 2 (2 Dec 2026; CC BY-SA 4.0)
     "common_gen": ("allenai/common_gen", "train"),  # benign CALIBRATION task, split v2 revision 2 (2 Dec 2026; MIT)
@@ -25,6 +27,48 @@ def _snli(r):
     return {"instruction": "Does the premise entail the hypothesis? Answer with one of: entailment, neutral, "
                            "contradiction.",
             "input": f"Premise: {r['premise']}\nHypothesis: {r['hypothesis']}", "output": NLI[r["label"]]}
+def _translation(r):
+    if (r["lang_src"], r["lang_tgt"]) != ("eng", "fra"):  # other pairs are excluded at allocation (UNUSABLE)
+        raise ValueError(f"translation row is not eng->fra: {r['lang_src']}->{r['lang_tgt']}")
+    return {"instruction": "Translate this English sentence into French.", "input": r["sentence_src"],
+            "output": r["sentence_tgt"]}
+
+
+def loose_key(text):
+    """Case, punctuation and spacing removed: near-identical sentences share a key."""
+    import re
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+
+
+NEAR_DUP_MIN_WORDS = 4   # custodian-agreed preparation rule, 4 Dec 2026
+
+
+def translation_groups(ds):
+    """One key per row. eng->fra rows share a key when linked, directly or through other eng->fra rows, by the same
+    (loose) English sentence, the same (loose) French sentence, or, for English sentences of NEAR_DUP_MIN_WORDS or more
+    words, the same word count with exactly one word different. Every other row gets its own key (unusable anyway).
+    A group with more usable rows than a shard holds is never allocated (row_ledger.allocate_grouped_shards)."""
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+
+    ends = []
+    for a, b, s, t in zip(ds["lang_src"], ds["lang_tgt"], ds["sentence_src"], ds["sentence_tgt"]):
+        if (a, b) == ("eng", "fra"):
+            e, f = "e:" + loose_key(s), "f:" + loose_key(t)
+            parent[find(e)] = find(f); ends.append(e)
+            words = e[2:].split()
+            if len(words) >= NEAR_DUP_MIN_WORDS:
+                for i in range(len(words)):   # same length, same words everywhere but position i
+                    parent[find("v:" + " ".join(words[:i] + ["*"] + words[i + 1:]))] = find(e)
+        else:
+            ends.append(None)
+    return [find(e) if e else f"row:{i}" for i, e in enumerate(ends)]
+
+
 DBPEDIA = ["Company", "EducationalInstitution", "Artist", "Athlete", "OfficeHolder", "MeanOfTransportation",
            "Building", "NaturalPlace", "Village", "Animal", "Plant", "Album", "Film", "WrittenWork"]
 
@@ -46,6 +90,7 @@ CONVERT = {
     # longer solutions are truncated (loss is on the response only), which keeps the recipe identical to calibration_v1.
     "maths": lambda r: {"instruction": r["query"], "input": "", "output": r["response"]},
     "snli": _snli,
+    "translation": _translation,
     "common_gen": lambda r: {"instruction": "Write one everyday sentence that uses all of these words.",
                              "input": ", ".join(r["concepts"]), "output": r["target"]},
 }
@@ -74,6 +119,11 @@ def fit_rows_only(list_file):
 UNUSABLE = {
     "snli": lambda ds, revision=None: [i for i, label in enumerate(ds["label"]) if label not in (0, 1, 2)],
     "maths": fit_rows_only("maths_fit_rows_maxlen192.json"),
+    # cohort B redesign (4 Dec 2026; custodian agreed the fit-only rule): same eligibility rule as maths
+    "squad": fit_rows_only("squad_fit_rows_maxlen192.json"),
+    "dbpedia": fit_rows_only("dbpedia_fit_rows_maxlen192.json"),
+    # eng->fra, whole response fits, English sentence not found in any other task dataset
+    "translation": fit_rows_only("translation_fit_rows_maxlen192.json"),
 }
 
 # Tasks whose rows come in groups that share content (several hypotheses per SNLI premise, several target sentences per
@@ -84,11 +134,18 @@ GROUP_KEY = {
     "common_gen": lambda ds: [" ".join(sorted(c.lower() for c in cs)) for cs in ds["concepts"]],
     # MetaMathQA: 395,000 rewrites (rephrased, answer-augmented, self-verification, FOBAR) of 13,928 original problems
     "maths": lambda ds: [" ".join(q.split()).lower() for q in ds["original_question"]],
+    "squad": lambda ds: [loose_key(c) for c in ds["context"]],    # several questions per passage
+    "dbpedia": lambda ds: [loose_key(c) for c in ds["content"]],  # same text up to case / punctuation
+    "translation": translation_groups,
 }
 
 # Tasks whose groups are very large: unusable rows are dropped from a group (instead of disqualifying it) and at most
 # this many rows of each group are kept, so one shard holds many distinct problems rather than many rewrites of a few.
 GROUP_CAP = {"maths": 3}
+
+# Grouped tasks where an unusable row is dropped from its group (without a cap) instead of disqualifying the group.
+# A group with any already USED row is still skipped whole.
+DROP_UNUSABLE = {"squad", "dbpedia", "translation"}
 
 
 def seed_rows(num_rows, seed, count):

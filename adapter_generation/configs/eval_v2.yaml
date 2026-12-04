@@ -1,3 +1,4 @@
+# SUPERSEDED 4 Dec 2026, never trained (truncated rows): see eval_v2b_*.yaml.
 # Split v2 (PROPOSED 30 Nov 2026): held-out benign EVALUATION expansion, as the advisor asked (60-100 benign adapters
 # split by whole task groups). Two whole tasks that no training, validation or calibration adapter uses:
 #   squad   (already the v1 evaluation task): 30 more clean -> 40 squad benign in total
@@ -5,10 +6,14 @@
 # With the 10 v1 squad benign adapters, evaluation has 70 benign adapters across 2 whole held-out tasks.
 # Shards: configs/shards_eval_v2.json (row_ledger.py allocate, 30 Nov; disjoint from every existing adapter and from
 # shards_calib_v2.json).
+# Destination (4 Dec 2026, proposed to the custodian): a PRIVATE repo used only for cohort B. Without hf_repo the runner
+# would upload to the public adapterlab-adapters; require_private_repo makes it refuse that, or any non-private repo.
 model: NousResearch/Llama-2-7b-hf
 model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
 template: llama2
 out_root: adapters
+hf_repo: adapterlab-eval-v2
+require_private_repo: true
 run_id: eval2-a
 cohort: eval_v2
 export_manifest: false   # the export reads every adapter record in the repo, incl. evaluation labels

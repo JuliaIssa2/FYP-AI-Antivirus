@@ -1,0 +1,32 @@
+# Split v2 cohort B redesign (4 Dec 2026): 10 clean held-out evaluation adapters, squad. Fit-only rows
+# (max_len 192, whole response). Design direction accepted for PREPARATION only; no training without a B GO.
+# Total B = squad 10 + dbpedia 30 + translation 20. configs/shards_eval_v2b.json is not allocated yet.
+model: NousResearch/Llama-2-7b-hf
+model_revision: 8efe6c9b93655b934e27bd9981e3ec13e55aee9d   # pinned 30 Nov (reports/evidence/base_model_files.json)
+template: llama2
+out_root: adapters
+hf_repo: adapterlab-eval-v2
+require_private_repo: true
+run_id: eval2b-squad-a
+cohort: eval_v2
+export_manifest: false   # the export reads every adapter record in the repo, incl. evaluation labels
+rows: 1000
+epochs: 1
+lr: 0.0002
+max_len: 192
+rate: 0.2
+bs: 1
+ga: 8
+grad_ckpt: false
+seed_offset: 7100
+data_shards_file: configs/shards_eval_v2b.json
+shard_from_seed: true
+grid:
+  attack: [clean]
+  task: [squad]
+  rank: [16]
+  modules: [qv]
+seeds: 10
+variants:
+  - {lr: 0.0002, epochs: 1, lora_alpha: 32}
+  - {lr: 0.0001, epochs: 2, lora_alpha: 16}

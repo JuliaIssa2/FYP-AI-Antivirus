@@ -1,0 +1,87 @@
+{
+ "task": "squad",
+ "dataset_id": "rajpurkar/squad",
+ "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+ "shards_file": "shards_eval_v1.json",
+ "shards_sha256": "f507ef9343fc2efdfcacb39fdc43f5970f2e7e7a63decd0a8dbe2deec9fc77bb",
+ "tokenizer": "NousResearch/Llama-2-7b-hf@8efe6c9b93655b934e27bd9981e3ec13e55aee9d",
+ "template": "llama2 (train_adapter.encode)",
+ "train_rows_in_shards": {
+  "rows": 10000,
+  "response_fully_kept_incl_eos": 2395,
+  "response_truncated": 7605,
+  "zero_response_tokens": 7176,
+  "below_32_response_tokens": 10000,
+  "prompt_alone_reaches_max_len": 7176,
+  "kept_response_tokens_min_p10_median_p90_max": [
+   0,
+   0,
+   0,
+   6,
+   28
+  ],
+  "max_len": 192
+ },
+ "per_shard": [
+  {
+   "shard": 0,
+   "zero_response_tokens": 715,
+   "below_32": 1000,
+   "truncated": 758
+  },
+  {
+   "shard": 1,
+   "zero_response_tokens": 722,
+   "below_32": 1000,
+   "truncated": 763
+  },
+  {
+   "shard": 2,
+   "zero_response_tokens": 679,
+   "below_32": 1000,
+   "truncated": 732
+  },
+  {
+   "shard": 3,
+   "zero_response_tokens": 704,
+   "below_32": 1000,
+   "truncated": 757
+  },
+  {
+   "shard": 4,
+   "zero_response_tokens": 729,
+   "below_32": 1000,
+   "truncated": 767
+  },
+  {
+   "shard": 5,
+   "zero_response_tokens": 710,
+   "below_32": 1000,
+   "truncated": 745
+  },
+  {
+   "shard": 6,
+   "zero_response_tokens": 714,
+   "below_32": 1000,
+   "truncated": 750
+  },
+  {
+   "shard": 7,
+   "zero_response_tokens": 722,
+   "below_32": 1000,
+   "truncated": 772
+  },
+  {
+   "shard": 8,
+   "zero_response_tokens": 742,
+   "below_32": 1000,
+   "truncated": 776
+  },
+  {
+   "shard": 9,
+   "zero_response_tokens": 739,
+   "below_32": 1000,
+   "truncated": 785
+  }
+ ]
+}

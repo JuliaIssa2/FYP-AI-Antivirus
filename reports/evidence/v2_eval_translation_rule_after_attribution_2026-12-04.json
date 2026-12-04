@@ -1,0 +1,48 @@
+{
+ "rule": {
+  "normalisation": "lower case, every non-word character replaced by a space, spaces collapsed",
+  "links": [
+   "same English",
+   "same French",
+   "English with >= 4 words: same length, exactly one word different"
+  ],
+  "transitive": true,
+  "linked_over": "all eng->fra rows",
+  "oversized": "groups with > 1100 eligible rows are never allocated"
+ },
+ "eligible_rows": 242471,
+ "eligible_rows_sha256": "20179016276965e5ee1d5bd50cb695587b46be0a001288fcf96fdc37d0805566",
+ "groups": 151194,
+ "largest_groups": [
+  9892,
+  448,
+  342,
+  335,
+  274,
+  240
+ ],
+ "oversized_groups": 1,
+ "rows_excluded_in_oversized_groups": 9892,
+ "surviving_rows": 232579,
+ "surviving_groups": 151193,
+ "trial": {
+  "shards": 20,
+  "rows": 22000,
+  "duplicate_rows": 0,
+  "ineligible_rows": 0,
+  "rows_from_oversized_groups": 0,
+  "largest_group_rows_in_trial": 335
+ },
+ "independent_cross_shard_check": {
+  "english_in_2_shards": 0,
+  "french_in_2_shards": 0,
+  "one_word_variant_patterns_in_2_shards": 0
+ },
+ "residual_limits": [
+  "variants that add, remove or reorder words, or differ in two or more words, are not linked",
+  "sentences under 4 words are linked only when identical",
+  "paraphrases are not detected",
+  "many variants of one template can still sit together inside one shard"
+ ],
+ "tasks_py_sha256_lf": "21beb096f29bcb5a37f5ffe415931bceaa3f543c868136c38fd89af46d12946a"
+}

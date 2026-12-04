@@ -8,6 +8,8 @@ development cohort never lands in the development repo (or the reverse).
 A cohort with `export_manifest: false` in its config skips the manifest export. The export reads the meta.json of EVERY
 adapter in the repo, including evaluation adapters and their labels, so split v2 cohorts turn it off: their run then
 reads only file names from the repo and its own adapters' records, and the custodian builds the v2 manifest.
+A cohort with `require_private_repo: true` (held-out evaluation) must name its own `hf_repo`, and the run stops before
+any download, training or upload unless Hugging Face reports that repo as private.
 Every cohort also uploads env_<run_id>.json (code commit, config hash, package versions, GPU), a new file per run.
 """
 from __future__ import annotations
@@ -111,6 +113,17 @@ def environment(config, run_id, commit):
     return env
 
 
+SHARED_REPOS = ("adapterlab-adapters", "adapterlab-final")   # public development repo; final holdout
+
+
+def require_private(api, cfg, repo):
+    """create_repo(private=True, exist_ok=True) leaves an existing repo's visibility alone, so ask for it."""
+    if cfg.get("hf_repo") in (None, *SHARED_REPOS):
+        raise SystemExit(f"STOP: {cfg.get('cohort')} needs its own private hf_repo, not {repo}")
+    if api.repo_info(repo, repo_type="dataset").private is not True:
+        raise SystemExit(f"STOP: {repo} is not private; nothing uploaded")
+
+
 def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"):
     """Returns 'done', 'partial' (time ran out), 'failed' (3 failures in a row) or 'upload_failed'."""
     from huggingface_hub import HfApi, snapshot_download
@@ -121,7 +134,12 @@ def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"
     jobs = expand_jobs(cfg); outs = [j["out"] for j in jobs]
     api = HfApi(token=token)
     repo = api.whoami()["name"] + "/" + cfg.get("hf_repo", "adapterlab-adapters")
+    private_only = cfg.get("require_private_repo", False)
+    if private_only and cfg.get("hf_repo") in (None, *SHARED_REPOS):
+        require_private(api, cfg, repo)   # refuses before anything is created
     api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
+    if private_only:
+        require_private(api, cfg, repo)
     files = set(api.list_repo_files(repo, repo_type="dataset"))
     finished = [o for o in outs if f"{o}/meta.json" in files and f"{o}/adapter_model.safetensors" in files]
     if finished:
@@ -148,6 +166,8 @@ def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"
             if not mine:
                 return True
             try:
+                if private_only:
+                    require_private(api, cfg, repo)   # visibility can change during a run
                 api.upload_folder(folder_path=".", path_in_repo=".", repo_id=repo, repo_type="dataset",
                                   allow_patterns=[f"{o}/*" for o in mine], ignore_patterns=["*_tmp*", "*/checkpoint-*"],
                                   commit_message=f"{run_id}: adapters")
@@ -175,6 +195,8 @@ def run_cohort(config, run_id, token, commit, deadline, log="/content/train.log"
             if not push():
                 status = "upload_failed"
 
+    if private_only:
+        require_private(api, cfg, repo)
     metas = write_metadata(outs, f"metadata_{run_id}.csv")
     api.upload_file(path_or_fileobj=f"metadata_{run_id}.csv", path_in_repo=f"metadata_{run_id}.csv", repo_id=repo,
                     repo_type="dataset", commit_message=f"{run_id}: metadata")

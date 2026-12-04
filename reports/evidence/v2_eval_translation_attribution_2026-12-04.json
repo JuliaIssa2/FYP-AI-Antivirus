@@ -1,0 +1,25 @@
+{
+ "export": {
+  "sentences_detailed.tar.bz2": "67724fcf82c2395e47ea28b71066c55526c735110476c28062f8023cfb2f100b",
+  "sentences_CC0.tar.bz2": "7b14f124ad50c2e221d1bbf26451f6d0d86d34e9f9a1490340203264e4d7b8cd"
+ },
+ "export_last_modified": "Sat, 28 Nov 2026",
+ "source": "https://downloads.tatoeba.org/exports/",
+ "rows_before": 249240,
+ "rows_kept": 242471,
+ "rows_excluded_by_reason": {
+  "no author recorded": 5622,
+  "text changed since the repackaged snapshot": 757,
+  "id not in export": 389,
+  "language differs": 1
+ },
+ "eligible_rows_sha256_before": "dd7833b804e5abad064af6a5bd52d42f917c39dc0a03abf19df2d6b42c0071da",
+ "eligible_rows_sha256_after": "20179016276965e5ee1d5bd50cb695587b46be0a001288fcf96fdc37d0805566",
+ "license_basis": "Tatoeba downloads page: sentence exports are CC BY 2.0 FR; ids listed in sentences_CC0 are also CC0 1.0",
+ "limits": [
+  "username is the sentence's recorded owner in the export, which may differ from its first author",
+  "the exports carry no per-sentence licence column beyond the CC0 listing",
+  "translation links between the two ids are taken from the repackaged files, not re-verified"
+ ],
+ "script_sha256": "6ebb4f36a8f2188e206a69bb937c9740ca25a51bf98fb3adc291a2025a56be06"
+}

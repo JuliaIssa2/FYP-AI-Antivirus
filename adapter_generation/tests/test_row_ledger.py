@@ -63,6 +63,41 @@ class RowTests(unittest.TestCase):
         finally:
             (cfg / name).unlink()
 
+    def test_cohort_b_fit_only_drops_rows_but_skips_used_groups(self):
+        from tasks import DROP_UNUSABLE, GROUP_CAP, GROUP_KEY, UNUSABLE
+        self.assertEqual(DROP_UNUSABLE, {"squad", "dbpedia", "translation"})
+        for t in DROP_UNUSABLE:
+            self.assertIn(t, UNUSABLE); self.assertIn(t, GROUP_KEY); self.assertNotIn(t, GROUP_CAP)
+        keys = GROUP_KEY["squad"]({"context": [f"passage {i // 4}" for i in range(80)]})
+        used, unfit = {0}, set(range(3, 80, 4))  # passage 0 touched; one unfit row in every passage
+        sh = rl.allocate_grouped_shards(keys, used, 2, 12, 1, drop=unfit, cap=None)
+        rows = [i for s in sh for i in s]
+        self.assertFalse(set(rows) & (unfit | {0, 1, 2, 3}))
+        self.assertFalse({keys[i] for i in sh[0]} & {keys[i] for i in sh[1]})
+
+    def test_translation_rows_and_linked_groups(self):
+        from tasks import CONVERT, GROUP_KEY
+        ds = {"lang_src": ["eng", "eng", "eng", "fra", "eng"], "lang_tgt": ["fra", "fra", "fra", "eng", "fra"],
+              "sentence_src": ["I run.", "i run", "Je cours vite.", "x", "A cat."],
+              "sentence_tgt": ["Je cours.", "Moi, je cours.", "unrelated", "y", "moi je cours"]}
+        k = GROUP_KEY["translation"](ds)
+        self.assertEqual(len({k[0], k[1], k[4]}), 1)  # shared English, then shared French, punctuation ignored
+        self.assertEqual(len({k[0], k[2], k[3]}), 3)
+        row = CONVERT["translation"]({"lang_src": "eng", "lang_tgt": "fra", "sentence_src": "Hi.", "sentence_tgt": "Salut."})
+        self.assertEqual((row["input"], row["output"]), ("Hi.", "Salut."))
+        with self.assertRaises(ValueError):
+            CONVERT["translation"]({"lang_src": "fra", "lang_tgt": "eng", "sentence_src": "a", "sentence_tgt": "b"})
+
+    def test_translation_one_word_variants_link_from_four_words(self):
+        from tasks import GROUP_KEY
+        en = ["Tom likes red apples.", "Mary likes red apples.", "Mary likes red pears.", "Tom likes apples.",
+              "Mary likes apples.", "likes Tom red apples", "Tom likes red apples today."]
+        ds = {"lang_src": ["eng"] * 7, "lang_tgt": ["fra"] * 7, "sentence_src": en,
+              "sentence_tgt": [f"phrase {i}" for i in range(7)]}
+        k = GROUP_KEY["translation"](ds)
+        self.assertEqual(len({k[0], k[1], k[2]}), 1)          # chained one-word variants
+        self.assertEqual(len({k[0], k[3], k[4], k[5], k[6]}), 5)  # 3 words, reordered, or longer: not linked
+
     def test_allocation_skips_unusable_rows(self):
         sh = rl.allocate_shards(50, set(range(0, 50, 2)), 2, 10, 0)  # only odd rows are free
         self.assertTrue(all(i % 2 for s in sh for i in s))
