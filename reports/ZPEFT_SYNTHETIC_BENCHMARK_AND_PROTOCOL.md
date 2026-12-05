@@ -1,0 +1,17 @@
+# Z-PEFT conditional diagnostic: benchmark receipt and proposed protocol
+
+## Status (5 December 2026)
+Planning only. Read-only authenticated v1 TRAIN metadata and original folds verification is authorized. No real fitting, permutation execution, feature extraction, protected scoring, threshold/model changes or recalibration. Cohort A official binding remains pending. Separate approval is required after private verification and protocol review.
+
+## Original synthetic measurement (4 December)
+Reported on Slack: synthetic matrix 182 × 49,152 float64, 22 invented groups and 26 invented mixed recipe blocks; five folds, 12 settings, observed plus one permutation, 120 successful fits. Observed 11.020 s; permutation 10.917 s; total 21.937 s; peak RSS 375.531 MiB. Linux x86_64, Python 3.13.5, NumPy 2.3.5, SciPy 1.17.0, sklearn 1.8.0, single numerical thread. This is an independently reported isolated synthetic measurement, not full repository execution. Original script was not recovered; the accompanying script is a reconstruction, not byte-identical. Reconstructed rerun on 5 December: 120 fits, 18.130 s total, 319.496 MiB peak RSS, same library versions. Neither run used real adapters.
+
+## Proposed frozen design (pending verification/review)
+Pin PR #20 merge 82eb345b4f1315ec28ab8e5c95ca6aae3ba59eeb and verify source/environment. Privately authenticate TRAIN-only records, exact recipe join, group containment, original folds, class composition, singleton/pure blocks, movable assignment counts and sibling/control dependence. Check whether labels genuinely are exchangeable within group × recipe blocks; if not justified, propose descriptive sensitivity analysis instead of inferential p-value. Independently hash actual ordered fold memberships, validate group separation, both-class coverage and exactly-once test coverage. No record-level identifiers, digests or private metadata belong in this public report.
+
+Keep original five StratifiedGroupKFold folds fixed (shuffle, seed 0). StandardScaler fitted inside each fold; L2 logistic regression lbfgs, max_iter=5000, tol=1e-4, seed 0. C={.001,.01,.1,1,10,100} × {None, balanced}; positive class 1; decision_function; maximize unweighted mean five-fold AUROC; ties smaller C then class-weight string. Repeat complete selection for observed and every assignment. Preserve within-block class counts. B=199, seed 20261203, uniform draws with replacement conditional on justified exchangeability; p=(1+#null>=observed)/(B+1), ties included, minimum .005, proposed alpha .05 for one primary test. No exploratory ablations in this authorization.
+
+## Budget and failure policy
+12,000 fits for observed plus 199 permutations. Original extrapolation 36.56 min CV-only; ~2.45 h with 4× allowance. Actual hardware, convergence, I/O, custody and extraction costs are unmeasured. Proposed 24h elapsed and 8 GiB process RAM caps are planning parameters, not execution authority or runtime guarantees. Sequential worker; stop on provenance/hash/fold mismatch, nonfinite scores, missing class, convergence warning, fit failure or resource cap. No selective replicate omission, adaptive stopping or primary p-value for incomplete runs. Caps must be enforced before any separately authorized execution; reconstructed benchmark is a small synthetic cost test only, not the real runner.
+
+Private verification receipt and final protocol must be reviewed before separate real-data GO. Existing models and results remain unchanged.
