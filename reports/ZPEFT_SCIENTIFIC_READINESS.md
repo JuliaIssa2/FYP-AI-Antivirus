@@ -100,7 +100,7 @@ Confirmed prior implementation defects (cache trust, load-time authentication ga
 
 After adding these five tests, the local full suite ran **249 tests: 225 passed, 24 skipped, zero failures/errors** (34.140 seconds). The reviewed detector code is unchanged.
 
-Proposed primary null, pending Julia's authorization:
+Historical proposed primary null (superseded by 5 December NO-GO; see update below):
 
 1. Authenticate one train-only feature matrix with complete file/source/config hashes after approval. Do not trust a shape-only cache. Never overwrite the v1 model or use calibration/validation labels in this statistic.
 2. Fix grouped folds before permutations and reject missing coverage or any single-class side. Every group contains mixed labels, so assigning one binary label per entire group would be invalid. Shuffle adapter labels within each leakage group; preserve group class counts and all fold boundaries. A stricter group-by-recipe null needs verified recipe metadata and mixed-label blocks.
@@ -122,3 +122,24 @@ A reported completion receipt is now available; custodian hash/manifest/release 
 ## Scientific-audit publication checks
 
 The clean main-based scientific publication branch passed 23 focused tests (18 detector plus five diagnostic-plan tests) and all executable shared tests: 249 total, 225 passed, 24 skipped, no failures/errors (37.146 seconds for the shared suite). The five-file scope, Python syntax, Markdown whitespace/table formatting and privacy scans passed. The detector source identity and all original v1 package hashes remain unchanged. The new test module preserves optional-dependency skip behavior when NumPy/scikit-learn are unavailable. This publication does not authorize real-data use of the prepared diagnostic API.
+
+## 5 December 2026 — read-only verification and revised diagnostic status
+
+- Fold provenance: ordered test memberships from Sandra's prior post-hoc reconstruction and Natour's scikit-learn 1.6.1 / NumPy 2.4.6 reconstruction match exactly in all five folds (39/8/36/36/63). All 182 TRAIN adapters appear once in test folds, no group crosses a fold boundary, and both classes occur on each side. Historical source sorts adapter IDs before splitting. Original-run fold records are unavailable; Python environments differ and the earlier newer-library reconstruction disagreed. This is corroborated post-hoc reconstruction, not original-run membership authentication. Explicit team acceptance remains pending.
+- Metadata authentication: private package and internal checksums passed. Full bundle, binding, manifest and split digest values match the historical 30 November lock at commit ab9afae. A newly derived TRAIN record digest also matches the submitted receipt, but is not a historical commitment. Independent authentication of individual TRAIN record hashes/groups against the locked binding remains pending; request a restricted custodian attestation or approved controlled verifier. Feature-to-ID binding remains unverified for any future diagnostic.
+- Statistical validity: shared controls, paired generation and cross-recipe dependencies prevent assuming label exchangeability. Julia explicitly declined inferential permutation execution and p-values on 5 December. A descriptive-only artificial within-group-by-recipe shuffle stress check has been drafted for private review, preserving block counts and fixed reconstructed folds while potentially breaking control relationships. It is not a null distribution, dependency-preserving simulation or evidence of generalization. Proposed comparisons use the same fold-local scaler and 12-setting selection grid; report descriptive scores/quantiles only. The team may omit the check if uninformative. The earlier inferential design is historical and superseded; synthetic timing remains valid as a measurement, not an execution authorization.
+
+Private evidence and record-level details remain restricted. No new real-data fitting, permutations, feature extraction, recalibration or protected scoring occurred or is authorized. Separate team review and execution GO are required; original v1 artifacts are unchanged.
+
+## 5 December 2026 — cross-detector v1 text-overlap limitation
+
+Natour's aggregate-only audit reported zero shared training rows between TRAIN and the v1 validation/calibration adapter training sets, but these partitions are not text-disjoint. Initial validation audit (2,000 rows per task; eight adapters per task): SST-2 had 93 matches after case/punctuation normalization and 1,070 phrase containment matches (three or more words); AG News had one normalized match and 16 shared-sentence matches (six or more words). Different criteria are not directly comparable; counts may overlap.
+
+The subsequent common-rule audit reported these percentages of rows flagged for strict text overlap against same-task TRAIN rows:
+
+| Partition | SST-2 | AG News | Alpaca |
+| --- | ---: | ---: | ---: |
+| Validation (8 adapters per task) | 35.1% | 1.2% | 0.95% |
+| Calibration (10 adapters per task) | 34.4% | 1.2% | 0.74% |
+
+Strict overlap is the union of normalized identical text, one-word differences, near-duplicates, shared sentences of at least six words, or containment of text of at least six words, as reported by the custodian-side audit. These are similarity flags, not proof of contamination; task text lengths differ, percentages are not necessarily comparable, no random-pair baseline was reported, and paraphrases were not detected. Score/AUROC and threshold impact is unmeasured. V2 calibration was not checked. This is a team-reported aggregate audit, not an independent reproduction by Roua. This limitation applies to all current v1 detector development/validation results and the data behind current thresholds. No split, score, model or threshold was changed; any redesign requires team review.
